@@ -190,7 +190,7 @@ def test_une_alerte_orca_non_livree_n_est_pas_memorisee(monkeypatch):
     monkeypatch.setattr(veille, "ALERT_MAIL", False)
     monkeypatch.setattr(veille, "_cibles_webhooks",
                         lambda: [{"type": "slack", "url": "https://exemple.example/hook"}])
-    monkeypatch.setattr(veille, "poster_alertes", lambda texte: 0)
+    monkeypatch.setattr(veille, "poster_alertes", lambda texte, **options: 0)
     monkeypatch.setattr(veille, "save_alert_state", lambda *a: None)
     etats = []
     monkeypatch.setattr(veille, "save_orca_alert_state", lambda vus: etats.append(dict(vus)))
