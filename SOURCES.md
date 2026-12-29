@@ -367,13 +367,17 @@ News** (`https://openai.com/news/rss.xml`, added to the catalogue for this chann
 feed also remains available to the daily report with the relevance filter and a 20-item
 cap) — plus the official SEC EDGAR **Form 8-K Item 1.05** feed
 (`https://www.sec.gov/cgi-bin/browse-edgar?company=&CIK=&type=8-K&owner=include&count=100&action=getcurrent&output=atom`).
-The EDGAR feed is filtered in the engine by a keyword list applied to the entry summary
-(item `1.05`, `items 1.05`, `material cybersecurity incident`); each retained
-filing is an incident disclosure. The `getcurrent` endpoint itself does not filter on the
+The EDGAR feed is filtered in the engine by a keyword list applied to the entry title and summary
+(`item 1.05`, `items 1.05`, `material cybersecurity incident`) after normalising
+whitespace, so a line break or a double space between `Item` and `1.05` does not lose the
+filing; negated "no material cybersecurity incident" lines are ignored. EDGAR is a regulator
+feed, not a vendor blog: every retained filing is treated as an incident disclosure,
+whichever issuer filed it. The `getcurrent` endpoint itself does not filter on the
 item; that filtering is ours. For the five vendor blogs, alert mode keeps only items whose title
 or summary announces a confirmed incident (unauthorised access/exfiltration, breach,
 security incident, cyberattack, ransomware attack, compromise, stolen code/data,
-intrusion). Those items carry the `incident_officiel` flag and are selected for an alert
+intrusion). Titles that read as advice or training (how to, best practices, prevention,
+guidance, playbook, tips) are excluded. Those items carry the `incident_officiel` flag and are selected for an alert
 even below the ordinary score floor; the other posts from these feeds remain
 daily-report material only. In alert mode, official incident disclosures sort ahead of
 other alerts so the `ALERT_MAX` truncation cannot drop them, and the official copy is the
@@ -382,6 +386,11 @@ This is what captures the Google disclosure of 29 December
 2026 about Gemini 4 Hydrogen/Carbon, which the ordinary alert path could not see (Google
 Security Blog is a blog, not a CERT feed) and whose score otherwise stayed below the alert
 threshold.
+
+The detection remains keyword-based: unusual phrasings can be missed, and a neutral-looking
+post that mentions an incident term can still be retained. It is deliberately
+recall-oriented for the official sources; missed or extra items remain in the daily report
+as ordinary articles.
 
 **Anthropic** publishes no official RSS feed at the addresses checked (`/news/rss.xml`,
 `/news/feed`, `/rss.xml` all return 404); only third-party re-publications exist, and

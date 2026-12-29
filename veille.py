@@ -4028,7 +4028,11 @@ _RE_INCIDENT_OFFICIEL = re.compile(
     r"(?:us|our\s+(?:company|systems|environment|data))|"
     r"we\s+(?:experienced|suffered)\s+(?:an?\s+)?(?:security\s+incident|"
     r"cyber\s?attack|ransomware|intrusion|breach|exfiltration)|"
-    r"we\s+detected\s+(?:an?\s+)?(?:unauthori[sz]ed|breach|intrusion|exfiltration)|"
+    r"we\s+(?:detected|identified|discovered|confirmed)\s+(?:an?\s+)?"
+    r"(?:unauthori[sz]ed|security\s+incident|cyber\s?attack|intrusion|breach|"
+    r"exfiltration)|"
+    r"we\s+(?:are\s+)?investigating\s+(?:an?\s+)?(?:security\s+incident|"
+    r"cyber\s?attack|intrusion|breach|exfiltration)|"
     r"stolen\s+(?:code|data|source|model|credentials?)|"
     r"theft\s+of\s+(?:code|data|source|model)|"
     r"attacker\s+(?:accessed|obtained|stole)"
@@ -4037,15 +4041,53 @@ _RE_INCIDENT_OFFICIEL = re.compile(
 )
 
 
+# Un titre de conseil, de formation ou de recherche n'annonce pas un incident subi par
+# l'editeur, meme s'il contient « unauthorized access » ou « exfiltration ».
+_RE_CONSEIL_INCIDENT = re.compile(
+    r"\b(?:how\s+to|prevent(?:ing|ion)?|protect(?:ing|ion)?|mitigat(?:e|ing|ion)?|"
+    r"best\s+practices?|tips?|guide|guidance|playbook|checklist|steps?\s+to|"
+    r"lessons?|webinar|podcast|training|awareness|what\s+to\s+do|"
+    r"defend(?:ing)?\s+against|stay(?:ing)?\s+safe|security\s+advice)\b",
+    re.IGNORECASE,
+)
+
+#: Noms sous lesquels un editeur peut designer sa propre organisation dans un titre.
+_VENDEURS_OFFICIELS = {
+    "Google Security Blog": ("google",),
+    "Microsoft Security": ("microsoft",),
+    "AWS Security Blog": ("aws", "amazon"),
+    "Apple Security Research": ("apple",),
+    "OpenAI News": ("openai",),
+}
+
+
 def _est_divulgation_incident_officielle(source: str, titre: str, resume: str) -> bool:
     """Vrai pour un billet officiel qui annonce un incident subi par son editeur."""
     if source not in OFFICIAL_INCIDENT_SOURCES:
         return False
     if source == "SEC EDGAR 8-K (Item 1.05)":
+        texte = f"{titre} {resume}"
+        if re.search(r"\bitems?\s+1\.05\b", texte, re.IGNORECASE):
+            return True
+        for trouve in re.finditer(r"\bmaterial cybersecurity incident", texte, re.IGNORECASE):
+            avant = texte[max(0, trouve.start() - 60):trouve.start()]
+            if not re.search(r"\b(?:no|not|non|without|never)", avant, re.IGNORECASE):
+                return True
+        return False
+    if _RE_CONSEIL_INCIDENT.search(titre):
+        return False
+    texte = f"{titre} {resume}"
+    if _RE_INCIDENT_OFFICIEL.search(texte):
+        return True
+    vendeurs = _VENDEURS_OFFICIELS.get(source)
+    if vendeurs:
+        noms = "|".join(re.escape(nom) for nom in vendeurs)
         return bool(re.search(
-            r"\bitems?\s+1\.05\b|\bmaterial cybersecurity incident",
-            f"{titre} {resume}", re.IGNORECASE))
-    return bool(_RE_INCIDENT_OFFICIEL.search(f"{titre} {resume}"))
+            rf"\b(?:security\s+incident|cyber\s?attack|ransomware\s+(?:attack|incident)|"
+            rf"breach|intrusion)\s+(?:at|against|affecting|in|involving|on)\s+"
+            rf"(?:the\s+)?(?:{noms})\b",
+            texte, re.IGNORECASE))
+    return False
 
 
 def collect_rss(session: requests.Session, source: dict, since: datetime,
@@ -4204,7 +4246,8 @@ def collect_rss(session: requests.Session, source: dict, since: datetime,
         short = _short_text(entry)
         requis_texte = source.get("require_any_texte")
         if requis_texte and not any(
-                str(fragment).casefold() in short.casefold() for fragment in requis_texte):
+                " ".join(str(fragment).split()).casefold() in " ".join(short.split()).casefold()
+                for fragment in requis_texte):
             skipped += 1
             log.info("  skipped (hors texte) [%s]: %s", source["name"], title)
             continue
@@ -8975,6 +9018,9 @@ def group_articles(results) -> tuple[dict[str, list[Article]], list[str]]:
                     target.tags = f"{target.tags} ⚡".strip()
                     target.score += 3
                     target.severity = severity_badge(target.score)
+                if a.incident_officiel:
+                    # Une fusion par CVE ne doit pas perdre la divulgation officielle.
+                    target.incident_officiel = True
             continue
         for c in cves:
             cve_to_article.setdefault(c, a)

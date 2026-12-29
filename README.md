@@ -177,10 +177,13 @@ configuration is corrected or the run succeeds.
 also polls the official security feeds of Google, Microsoft, AWS, Apple and OpenAI, plus
 the SEC EDGAR `getcurrent` Atom feed (count 100) for Form 8-K, filtered client-side on
 the contextual keyword list (`item 1.05`, `items 1.05`, `material cybersecurity
-incident`). For the five blogs, only
+incident`), after whitespace normalisation, with negated "no material cybersecurity
+incident" lines ignored. EDGAR is a regulator feed, not a vendor blog: every filing whose
+summary lists Item 1.05 is kept, whichever issuer filed it. For the five blogs, only
 posts whose title or summary announces a confirmed incident (exfiltration, unauthorized
 access, breach, security incident, cyberattack, ransomware attack, compromise, stolen
-code/data, intrusion) are kept and flagged `incident_officiel`; they are selected for an
+code/data, intrusion) are kept and flagged `incident_officiel`; titles that read as advice
+or training (how to, best practices, prevention, guidance) are excluded. These items are selected for an
 alert even when their ordinary score is below the usual floor. Other posts from those
 feeds stay in the daily report only. In alert mode an official incident disclosure is
 also ordered before other alerts, so it is not cut by the `ALERT_MAX` cap, and when
@@ -189,7 +192,8 @@ report keeps its own link order. Anthropic has no official RSS feed at the
 checked addresses, so it is not integrated. SEC endpoints answered HTTP 403 to the
 evaluation host (no bypass attempted); the EDGAR source is declared with the official
 `getcurrent` Atom URL and exercised with an offline fixture, but its live response could
-not be verified here.
+not be verified here. Incident detection stays keyword-based: unusual phrasings can be
+missed and residual false positives are possible; those posts remain in the daily report.
 
 Schema version 3 adds `scores_fantomes` next to the real history. This **shadow score**
 (`SCORE_FANTOME_VERSION = 1`, `evaluer_score_fantome`, `appliquer_score_fantome`) is a

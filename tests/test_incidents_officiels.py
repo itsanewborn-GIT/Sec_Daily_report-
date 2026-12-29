@@ -50,6 +50,14 @@ def test_une_divulgation_officielle_est_reconnue_et_les_conseils_ne_le_sont_pas(
         "Security teams recently identified unauthorized external access.")
     assert veille._est_divulgation_incident_officielle(
         "Microsoft Security", "We experienced a security incident affecting our cloud environment", "")
+    assert veille._est_divulgation_incident_officielle(
+        "Microsoft Security", "We identified a security incident", "")
+    assert veille._est_divulgation_incident_officielle(
+        "Microsoft Security", "We are investigating a cyberattack affecting our systems", "")
+    assert veille._est_divulgation_incident_officielle(
+        "Google Security Blog", "Security incident at Google", "")
+    assert veille._est_divulgation_incident_officielle(
+        "Google Security Blog", "Cyberattack on Google Cloud", "")
     for titre in (
             "Bringing real-time security oversight to AI agents",
             "Our latest fraud and scams advisory",
@@ -57,9 +65,18 @@ def test_une_divulgation_officielle_est_reconnue_et_les_conseils_ne_le_sont_pas(
             "How we got Gemini back to the frontier",
             "How to respond to a security incident",
             "Best practices to stop a cyberattack",
-            "We identified ransomware attacks against healthcare providers"):
+            "We identified ransomware attacks against healthcare providers",
+            "Prevent unauthorized access to your cloud accounts",
+            "How to detect unauthorized access in your environment",
+            "Security best practices for preventing unauthorized access",
+            "Unauthorized access: what to do next",
+            "5 steps to prevent data exfiltration",
+            "Exfiltration prevention for security teams",
+            "Compromised account guidance"):
         assert not veille._est_divulgation_incident_officielle(
             "Google Security Blog", titre, "Security teams share advice."), titre
+    assert not veille._est_divulgation_incident_officielle(
+        "Google Security Blog", "Security incident at a third-party provider", "")
     assert not veille._est_divulgation_incident_officielle(
         "BleepingComputer", "Unauthorized exfiltration from a testing environment", "")
     assert veille._est_divulgation_incident_officielle(
@@ -68,6 +85,15 @@ def test_une_divulgation_officielle_est_reconnue_et_les_conseils_ne_le_sont_pas(
     assert not veille._est_divulgation_incident_officielle(
         "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
         "Item 2.02: Results of Operations, EPS $1.05 per share")
+    assert not veille._est_divulgation_incident_officielle(
+        "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
+        "Item 2.02: No material cybersecurity incident")
+    assert not veille._est_divulgation_incident_officielle(
+        "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
+        "Item 2.02: Non-material cybersecurity incident")
+    assert veille._est_divulgation_incident_officielle(
+        "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
+        "Material Cybersecurity Incident")
 
 
 def test_en_mode_alerte_les_sources_officielles_ne_gardent_que_les_incidents(monkeypatch):
@@ -165,6 +191,18 @@ def test_le_flux_edgar_ne_garde_que_les_8k_item_105(monkeypatch):
         "href='https://www.sec.gov/Archives/edgar/data/3/000000000326000001/index.htm'/>"
         f"<updated>{maintenant}</updated>"
         "<summary>Filed: 2026-12-29 Item 2.02: Results of Operations, EPS $1.05 per share</summary>"
+        "</entry>"
+        "<entry><title>8-K - Fourth Corp (0000000004) (Filer)</title>"
+        "<link rel='alternate' type='text/html' "
+        "href='https://www.sec.gov/Archives/edgar/data/4/000000000426000001/index.htm'/>"
+        f"<updated>{maintenant}</updated>"
+        "<summary>Filed: 2026-12-29 Item  1.05: Material Cybersecurity Incidents</summary>"
+        "</entry>"
+        "<entry><title>8-K - Fifth Corp (0000000005) (Filer)</title>"
+        "<link rel='alternate' type='text/html' "
+        "href='https://www.sec.gov/Archives/edgar/data/5/000000000526000001/index.htm'/>"
+        f"<updated>{maintenant}</updated>"
+        "<summary>Filed: 2026-12-29 Item 2.02: No material cybersecurity incident</summary>"
         "</entry></feed>"
     ).encode("utf-8")
     monkeypatch.setattr(veille, "ALERT_MODE", True)
@@ -178,11 +216,10 @@ def test_le_flux_edgar_ne_garde_que_les_8k_item_105(monkeypatch):
         object(), source, datetime.now(timezone.utc) - timedelta(days=1), set())
 
     assert erreur is None
-    assert len(articles) == 1
-    assert articles[0].title.startswith("8-K - Example Corp")
-    assert articles[0].incident_officiel is True
-    assert "2.02" not in articles[0].detail
-    assert "Third Corp" not in {a.title for a in articles}
+    titres = {a.title.split(" (")[0] for a in articles}
+    assert titres == {"8-K - Example Corp", "8-K - Fourth Corp"}
+    assert all(a.incident_officiel for a in articles)
+    assert all("2.02" not in a.detail for a in articles)
 
 
 def test_un_doublon_de_lien_ne_perd_pas_le_drapeau_officiel():
@@ -262,3 +299,23 @@ def test_une_divulgation_officielle_survit_a_la_troncature_alert_max():
 
     assert officiel in majeurs[:veille.ALERT_MAX]
     assert majeurs[0] is officiel
+
+
+def test_une_fusion_par_cve_ne_perd_pas_le_drapeau_officiel(monkeypatch):
+    cible = veille.Article(
+        source="Ransomware.live (victims)", title="Attaque sur un tiers",
+        link="https://ransomware.example/cible", date=datetime.now(timezone.utc),
+        score=8, cves=("CVE-2026-77777",))
+    officiel = veille.Article(
+        source="Google Security Blog",
+        title="Unauthorized exfiltration from a testing environment",
+        link="https://blog.google/example", date=datetime.now(timezone.utc), score=5,
+        cves=("CVE-2026-77777",), incident_officiel=True)
+    monkeypatch.setattr(veille, "ALERT_MODE", False)
+
+    groupes, _ = veille.group_articles([([cible], None), ([officiel], None)])
+
+    conserves = [a for articles in groupes.values() for a in articles]
+    assert len(conserves) == 1
+    assert conserves[0] is cible
+    assert conserves[0].incident_officiel is True
