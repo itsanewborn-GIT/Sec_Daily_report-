@@ -183,7 +183,7 @@ def _sortie_alerte(monkeypatch, tmp_path, resultats, session=None):
     monkeypatch.setattr(veille, "collecter_orca_alertes", lambda s: ([], None, None))
     monkeypatch.setattr(veille, "_cibles_webhooks", lambda: [])
     monkeypatch.setattr(veille, "ALERT_MAIL", True)
-    monkeypatch.setattr(veille, "poster_alertes", lambda texte: 0)
+    monkeypatch.setattr(veille, "poster_alertes", lambda texte, **options: 0)
     envois = []
     monkeypatch.setattr(
         veille, "send_email",

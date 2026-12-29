@@ -7480,6 +7480,9 @@ PARTAGE_LOGO_BASE = "https://itsanewborn-git.github.io/SecDailyBrief/social/logo
 PARTAGE_URL_CODE = "github.com/itsanewborn-GIT/SecDailyBrief"
 PARTAGE_FICHIER = "partage.json"
 PARTAGE_ALERTE_VERSION = 1
+BLUESKY_PDS = "https://bsky.social"
+BLUESKY_COLLECTION = "app.bsky.feed.post"
+_BLUESKY_TID_ALPHABET = "234567abcdefghijklmnopqrstuvwxyz"
 
 _PARTAGE_ABREVIATIONS = (
     (r"\bemail security gateway\b", "ESG"),
@@ -10588,6 +10591,15 @@ def _cible_utilisable(cible: dict) -> bool:
     if genre == "telegram":
         return bool(str(cible.get("token") or "").strip()
                     and str(cible.get("chat") or "").strip())
+    if genre == "bluesky":
+        identifiant = str(cible.get("identifier") or "").strip()
+        motdepasse = str(cible.get("password") or "")
+        if (not identifiant or not motdepasse or len(identifiant) > 253
+                or len(motdepasse) > 256 or any(c in motdepasse for c in "\r\n\t")):
+            return False
+        return bool(
+            re.fullmatch(r"@?[A-Za-z0-9][A-Za-z0-9._-]{0,252}", identifiant)
+            or re.fullmatch(r"did:[a-z]+:[A-Za-z0-9._:-]{1,240}", identifiant))
     return False
 
 
@@ -10659,6 +10671,154 @@ def _echec_webhook_avant_envoi(exc: BaseException) -> bool:
     return explorer(exc, 0)
 
 
+def _bluesky_rkey(texte: str) -> str:
+    """TID déterministe dérivé du texte : une même alerte ne crée jamais deux posts."""
+    empreinte = hashlib.sha256(texte.encode("utf-8")).digest()
+    nombre = int.from_bytes(empreinte[:8], "big") & ((1 << 63) - 1)
+    chiffres: list[str] = []
+    for _ in range(13):
+        chiffres.append(_BLUESKY_TID_ALPHABET[nombre & 31])
+        nombre >>= 5
+    return "".join(reversed(chiffres))
+
+
+def _bluesky_facettes(texte: str) -> list[dict]:
+    """Liens cliquables d'un post Bluesky, avec des decalages en octets UTF-8."""
+    resultat: list[dict] = []
+    for trouve in _PARTAGE_URL.finditer(texte):
+        url = trouve.group(0)
+        uri = url if url.lower().startswith(("https://", "http://")) else "https://" + url
+        resultat.append({
+            "index": {
+                "byteStart": len(texte[:trouve.start()].encode("utf-8")),
+                "byteEnd": len(texte[:trouve.end()].encode("utf-8")),
+            },
+            "features": [{"$type": "app.bsky.richtext.facet#link", "uri": uri}],
+        })
+    return resultat
+
+
+def _bluesky_code_erreur(corps: bytes) -> str:
+    """Code d'erreur court d'une reponse AT Protocol, jamais le message brut."""
+    try:
+        donnees = json.loads(corps.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return ""
+    code = donnees.get("error") if isinstance(donnees, dict) else None
+    if isinstance(code, str) and len(code) <= 64 and code.replace("_", "").isalnum():
+        return code
+    return ""
+
+
+def _poster_bluesky_detail(identifiant: str, mot_de_passe: str, texte: str
+                           ) -> tuple[int, str, str]:
+    """Publie un post via AT Protocol ; (code, raison, etat de livraison).
+
+    La cle d'enregistrement derive du texte : une reprise du meme message retombe sur le
+    meme enregistrement. Un enregistrement existant au texte different n'est jamais ecrase.
+    Les secrets ne sont ni journalises ni renvoyes dans la raison.
+    """
+    if _partage_longueur_bluesky(texte) > PARTAGE_LIMITE_BLUESKY:
+        return 0, "message Bluesky trop long", "failed"
+    if len(texte.encode("utf-8")) > 3000:
+        return 0, "message Bluesky trop volumineux", "failed"
+    identifiant = identifiant.strip()
+    if identifiant.startswith("@"):
+        identifiant = identifiant[1:]
+    try:
+        reponse = requests.post(
+            BLUESKY_PDS + "/xrpc/com.atproto.server.createSession",
+            json={"identifier": identifiant, "password": mot_de_passe},
+            timeout=15, allow_redirects=False)
+    except requests.RequestException as exc:
+        return 0, "Bluesky createSession : " + _raison_courte(exc), "failed"
+    try:
+        code = int(reponse.status_code)
+        corps = reponse.content
+    finally:
+        reponse.close()
+    if code != 200:
+        return 0, f"Bluesky createSession : HTTP {code}", "failed"
+    try:
+        session = json.loads(corps.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return 0, "Bluesky createSession : reponse illisible", "failed"
+    did = session.get("did") if isinstance(session, dict) else None
+    jeton = session.get("accessJwt") if isinstance(session, dict) else None
+    if not isinstance(did, str) or not did.startswith("did:") or not isinstance(jeton, str):
+        return 0, "Bluesky createSession : reponse sans did ni accessJwt", "failed"
+    entetes = {"Authorization": f"Bearer {jeton}", "Accept": "application/json"}
+    cle = _bluesky_rkey(texte)
+    try:
+        reponse = requests.get(
+            BLUESKY_PDS + "/xrpc/com.atproto.repo.getRecord",
+            params={"repo": did, "collection": BLUESKY_COLLECTION, "rkey": cle},
+            headers=entetes, timeout=15, allow_redirects=False)
+    except requests.RequestException as exc:
+        return 0, "Bluesky getRecord : " + _raison_courte(exc), "failed"
+    try:
+        code = int(reponse.status_code)
+        corps = reponse.content
+    finally:
+        reponse.close()
+    if code == 200:
+        try:
+            existant = json.loads(corps.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            return 0, "Bluesky getRecord : reponse illisible", "failed"
+        valeur = existant.get("value") if isinstance(existant, dict) else None
+        texte_existant = valeur.get("text") if isinstance(valeur, dict) else None
+        if texte_existant != texte:
+            return 0, f"Bluesky : l'enregistrement {cle} existe avec un autre texte", "failed"
+        return 200, "", "delivered"
+    if code == 400 and _bluesky_code_erreur(corps) == "RecordNotFound":
+        pass
+    elif code == 400:
+        detail = _bluesky_code_erreur(corps)
+        return 0, f"Bluesky getRecord : HTTP 400 {detail}".strip(), "failed"
+    else:
+        return 0, f"Bluesky getRecord : HTTP {code}", "failed"
+    enregistrement = {
+        "$type": BLUESKY_COLLECTION,
+        "text": texte,
+        "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "langs": ["en"],
+        "facets": _bluesky_facettes(texte),
+    }
+    charge = {
+        "repo": did,
+        "collection": BLUESKY_COLLECTION,
+        "rkey": cle,
+        "validate": True,
+        "record": enregistrement,
+    }
+    try:
+        reponse = requests.post(
+            BLUESKY_PDS + "/xrpc/com.atproto.repo.putRecord",
+            json=charge,
+            headers={**entetes, "Content-Type": "application/json"},
+            timeout=15, allow_redirects=False)
+    except requests.RequestException as exc:
+        return 0, "Bluesky putRecord : " + _raison_courte(exc), "uncertain"
+    try:
+        code = int(reponse.status_code)
+        corps = reponse.content
+    finally:
+        reponse.close()
+    if code in (200, 201):
+        try:
+            resultat = json.loads(corps.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            return 0, "Bluesky putRecord : reponse illisible", "uncertain"
+        if isinstance(resultat, dict) and isinstance(resultat.get("uri"), str):
+            return code, "", "delivered"
+        return 0, "Bluesky putRecord : reponse sans uri", "uncertain"
+    if 400 <= code < 500:
+        detail = _bluesky_code_erreur(corps)
+        return 0, f"Bluesky putRecord : HTTP {code} {detail}".strip(), "failed"
+    return 0, f"Bluesky putRecord : HTTP {code}", "uncertain"
+
+
 def _poster_webhook_detail(url: str, charge: dict) -> tuple[int, str, str]:
     """POST avec reessais bornes ; (code HTTP, raison, etat de livraison).
 
@@ -10705,7 +10865,8 @@ def _poster_webhook(url: str, charge: dict) -> tuple[int, str]:
 
 def poster_alertes(texte: str, *,
                    cibles: list[tuple[int, dict]] | None = None,
-                   textes_telegram: list[str] | None = None) -> int:
+                   textes_telegram: list[str] | None = None,
+                   texte_bluesky: str | None = None) -> int:
     """Publie l'alerte sur les canaux de discussion configurés ; renvoie le nombre de succès.
 
     Un webhook est un secret : l'URL suffit à publier. Un échec est journalisé et n'empêche
@@ -10727,6 +10888,21 @@ def poster_alertes(texte: str, *,
             # `type` mal rempli peut contenir l'URL du webhook, donc son secret (C-101).
             log.warning("Canal %d incomplet ou inutilisable : ignore", position)
             _ajouter_livraison(canal, "message", "skipped")
+            continue
+        if genre == "bluesky":
+            nom = "Bluesky"
+            contenu = texte_bluesky if isinstance(texte_bluesky, str) and texte_bluesky else texte
+            code, raison, etat_livraison = _poster_bluesky_detail(
+                str(cible.get("identifier") or "").strip(),
+                str(cible.get("password") or ""), contenu)
+            _ajouter_livraison(canal, "message", etat_livraison)
+            if 200 <= code < 300:
+                publies += 1
+                log.info("Alerte publiee sur %s", nom)
+            elif code:
+                log.warning("Alerte %s refusee : HTTP %s", nom, code)
+            else:
+                log.warning("Alerte %s : %s", nom, raison or "aucun essai n'a abouti")
             continue
         if genre == "slack":
             nom = "Slack"
@@ -10788,6 +10964,11 @@ def _lire_alertes_en_attente() -> list[dict]:
             if isinstance(payload.get("textes"), list) and all(
                     isinstance(t, str) for t in payload["textes"]):
                 charge["textes"] = payload["textes"]
+            t_bsky = payload.get("texte_bluesky")
+            if (isinstance(t_bsky, str) and t_bsky
+                    and _partage_longueur_bluesky(t_bsky) <= PARTAGE_LIMITE_BLUESKY
+                    and len(t_bsky.encode("utf-8")) <= 3000):
+                charge["texte_bluesky"] = t_bsky
             propre = {"canal": canal, "payload": charge}
         else:
             continue
@@ -10850,6 +11031,8 @@ def _retenter_alertes_en_attente(config, canaux: list[dict], utilisables: list[d
             options = {"cibles": [cible_info]}
             if payload.get("textes"):
                 options["textes_telegram"] = payload["textes"]
+            if payload.get("texte_bluesky"):
+                options["texte_bluesky"] = payload["texte_bluesky"]
             poster_alertes(payload["text"], **options)
         etats = [d["etat"] for d in DELIVERY_RESULTS[avant:]
                  if d["canal"] == canal and d["objet"] == "message"]
@@ -10867,7 +11050,8 @@ def _retenter_alertes_en_attente(config, canaux: list[dict], utilisables: list[d
 def _mettre_echecs_partiels_en_attente(
         courrier: tuple[str, str, str] | None, livraisons_courriel: list[dict],
         texte_webhook: str | None, livraisons_webhook: list[dict],
-        textes_telegram: list[str] | None = None) -> None:
+        textes_telegram: list[str] | None = None,
+        texte_bluesky: str | None = None) -> None:
     """Après une livraison partielle, garde seulement les canaux explicitement en échec."""
     nouveaux: list[dict] = []
     if courrier is not None and any(
@@ -10884,6 +11068,9 @@ def _mettre_echecs_partiels_en_attente(
                 payload = {"text": texte_webhook}
                 if ":telegram" in str(livraison.get("canal", "")) and textes_telegram:
                     payload["textes"] = textes_telegram
+                if (":bluesky" in str(livraison.get("canal", "")) and texte_bluesky
+                        and isinstance(texte_bluesky, str)):
+                    payload["texte_bluesky"] = texte_bluesky
                 nouveaux.append({"canal": livraison["canal"], "payload": payload})
     if not nouveaux:
         return
@@ -11209,6 +11396,46 @@ def message_alerte_orca(articles: list[Article], reste: int = 0) -> str:
     return "\n".join(lignes)
 
 
+def _message_alerte_bluesky_borne(entete: str, resumes: list[str], reste: int, url: str,
+                                  attribution: str | None = None) -> str:
+    """Message d'alerte Bluesky : 300 graphemes au plus, lignes retirees si besoin."""
+    for nb in range(min(3, len(resumes)), -1, -1):
+        surplus = len(resumes) - nb
+        for avec_reste in ((True, False) if reste > 0 else (False,)):
+            for avec_surplus in ((True, False) if surplus else (False,)):
+                lignes = [entete]
+                lignes.extend(f"- {resume}" for resume in resumes[:nb])
+                if avec_surplus:
+                    lignes.append(f"+{surplus} more on the page")
+                if avec_reste:
+                    lignes.append(f"+{reste} more in the next alert")
+                lignes.append(f"Details: {url}")
+                if attribution:
+                    lignes.append(attribution)
+                texte = "\n".join(lignes)
+                if (_partage_longueur_bluesky(texte) <= PARTAGE_LIMITE_BLUESKY
+                        and len(texte.encode("utf-8")) <= 3000):
+                    return texte
+    raise AssertionError("meme le message Bluesky minimal depasse la limite")  # pragma: no cover
+
+
+def message_alerte_bluesky(articles: list[Article], reste: int = 0) -> str:
+    """Modele d'alerte Bluesky : meme gabarit que X, borne a 300 graphemes."""
+    return _message_alerte_bluesky_borne(
+        ENTETE_ALERTES,
+        [resume_alerte_courte(article) for article in articles],
+        reste, _url_alerte_courte(articles, kind="cyber"))
+
+
+def message_alerte_bluesky_orca(articles: list[Article], reste: int = 0) -> str:
+    """Alerte IA Bluesky, avec l'attribution CC BY 4.0 conservee."""
+    return _message_alerte_bluesky_borne(
+        "🚨 New AI security alerts",
+        [resume_alerte_courte(article, kind="ai") for article in articles],
+        reste, _url_alerte_courte(articles, kind="ai"),
+        attribution=f"Source: Orca AI Incident Archive ({ORCA_LICENSE})")
+
+
 def main_alert() -> int:
     _evenement_debut("alert")
     code = 1
@@ -11386,6 +11613,8 @@ def _main_alert_sous_verrou() -> int:
     livraisons_webhook_orca: list[dict] = []
     texte_webhook_ord: str | None = None
     texte_webhook_orca: str | None = None
+    texte_bluesky_ord: str | None = None
+    texte_bluesky_orca: str | None = None
     messages_telegram_ord: list[str] | None = None
     if not ALERT_MAIL and utilisables:
         _ajouter_livraison("email", "message", "skipped")
@@ -11393,14 +11622,18 @@ def _main_alert_sous_verrou() -> int:
         if to_send:
             texte_webhook_ord = message_alerte(to_send, reste)
             messages_telegram_ord = messages_alerte_telegram(to_send)
+            texte_bluesky_ord = message_alerte_bluesky(to_send, reste)
             avant = len(DELIVERY_RESULTS)
             publies_ordinaires = poster_alertes(
-                texte_webhook_ord, textes_telegram=messages_telegram_ord)
+                texte_webhook_ord, textes_telegram=messages_telegram_ord,
+                texte_bluesky=texte_bluesky_ord)
             livraisons_webhook_ord = DELIVERY_RESULTS[avant:]
         if orca_to_send:
             texte_webhook_orca = message_alerte_orca(orca_to_send, orca_reste)
+            texte_bluesky_orca = message_alerte_bluesky_orca(orca_to_send, orca_reste)
             avant = len(DELIVERY_RESULTS)
-            publies_orca = poster_alertes(texte_webhook_orca)
+            publies_orca = poster_alertes(
+                texte_webhook_orca, texte_bluesky=texte_bluesky_orca)
             livraisons_webhook_orca = DELIVERY_RESULTS[avant:]
     echec_ordinaire = bool(to_send) and not (courriel_envoye or publies_ordinaires > 0)
     echec_orca = bool(orca_to_send) and not (courriel_orca or publies_orca > 0)
@@ -11423,11 +11656,13 @@ def _main_alert_sous_verrou() -> int:
     if to_send and not echec_ordinaire:
         _mettre_echecs_partiels_en_attente(
             courrier_ordinaire, livraisons_courriel_ord,
-            texte_webhook_ord, livraisons_webhook_ord, messages_telegram_ord)
+            texte_webhook_ord, livraisons_webhook_ord, messages_telegram_ord,
+            texte_bluesky_ord)
     if orca_to_send and not echec_orca:
         _mettre_echecs_partiels_en_attente(
             courrier_orca_payload, livraisons_courriel_orca,
-            texte_webhook_orca, livraisons_webhook_orca)
+            texte_webhook_orca, livraisons_webhook_orca,
+            texte_bluesky=texte_bluesky_orca)
     if echec_ordinaire or echec_orca:
         _etat_run("refused", "no_channel_delivered")
         return 1
