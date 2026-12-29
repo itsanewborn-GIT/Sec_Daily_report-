@@ -382,6 +382,8 @@ even below the ordinary score floor; the other posts from these feeds remain
 daily-report material only. In alert mode, official incident disclosures sort ahead of
 other alerts so the `ALERT_MAX` truncation cannot drop them, and the official copy is the
 one kept when several sources share a link; the daily report keeps its own link order.
+`ALERT_MAX` defaults to 10 (ordinary and Orca alerts); a burst of ten official
+disclosures can fill the pass, and the rest waits for the next one.
 This is what captures the Google disclosure of 29 December
 2026 about Gemini 4 Hydrogen/Carbon, which the ordinary alert path could not see (Google
 Security Blog is a blog, not a CERT feed) and whose score otherwise stayed below the alert

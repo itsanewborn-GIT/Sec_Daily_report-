@@ -1,8 +1,12 @@
 """Divulgations officielles d'incident : sources, filtre et exclusion du seuil."""
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from datetime import datetime, timedelta, timezone
 from email.utils import formatdate
+from pathlib import Path
 
 import veille
 
@@ -353,7 +357,7 @@ def test_en_mode_quotidien_le_doublon_de_lien_garde_son_ordre(monkeypatch):
 
 def test_une_divulgation_officielle_survit_a_la_troncature_alert_max():
     hauts = []
-    for rang in range(5):
+    for rang in range(veille.ALERT_MAX):
         hauts.append(veille.Article(
             source="CERT-FR", title=f"Criticite {rang}",
             link=f"https://cert.example/{rang}",
@@ -369,6 +373,23 @@ def test_une_divulgation_officielle_survit_a_la_troncature_alert_max():
 
     assert officiel in majeurs[:veille.ALERT_MAX]
     assert majeurs[0] is officiel
+
+
+def test_le_plafond_d_alerte_par_defaut_est_dix():
+    base = {cle: valeur for cle, valeur in os.environ.items()
+            if cle not in {"ALERT_MAX", "ALERTE_MAX"}}
+    racine = Path(veille.__file__).resolve().parent
+
+    def lire(valeurs: dict[str, str]) -> str:
+        resultat = subprocess.run(
+            [sys.executable, "-c", "import veille; print(veille.ALERT_MAX)"],
+            cwd=racine, env={**base, **valeurs}, capture_output=True, text=True,
+            check=True)
+        return resultat.stdout.strip()
+
+    assert lire({}) == "10"
+    assert lire({"ALERT_MAX": "7"}) == "7"
+    assert lire({"ALERTE_MAX": "8"}) == "8"
 
 
 def test_une_fusion_par_cve_ne_perd_pas_le_drapeau_officiel(monkeypatch):
