@@ -38,8 +38,8 @@ def test_les_sources_officielles_entrent_dans_le_mode_alerte():
                for source in veille.RSS_SOURCES)
     assert any(source["name"] == "SEC EDGAR 8-K (Item 1.05)"
                and "action=getcurrent" in source["url"]
-               and "1.05" in source["require_any_texte"]
-               and "cybersecurity incident" in source["require_any_texte"]
+               and "item 1.05" in source["require_any_texte"]
+               and "material cybersecurity incident" in source["require_any_texte"]
                for source in veille.RSS_SOURCES)
 
 
@@ -49,12 +49,15 @@ def test_une_divulgation_officielle_est_reconnue_et_les_conseils_ne_le_sont_pas(
         "Unauthorized exfiltration from a testing environment",
         "Security teams recently identified unauthorized external access.")
     assert veille._est_divulgation_incident_officielle(
-        "Microsoft Security", "Security incident affecting a cloud environment", "")
+        "Microsoft Security", "We experienced a security incident affecting our cloud environment", "")
     for titre in (
             "Bringing real-time security oversight to AI agents",
             "Our latest fraud and scams advisory",
             "Cybersecurity tips and tools to keep you safe online",
-            "How we got Gemini back to the frontier"):
+            "How we got Gemini back to the frontier",
+            "How to respond to a security incident",
+            "Best practices to stop a cyberattack",
+            "We identified ransomware attacks against healthcare providers"):
         assert not veille._est_divulgation_incident_officielle(
             "Google Security Blog", titre, "Security teams share advice."), titre
     assert not veille._est_divulgation_incident_officielle(
@@ -62,6 +65,9 @@ def test_une_divulgation_officielle_est_reconnue_et_les_conseils_ne_le_sont_pas(
     assert veille._est_divulgation_incident_officielle(
         "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
         "Item 1.05: Material Cybersecurity Incidents")
+    assert not veille._est_divulgation_incident_officielle(
+        "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
+        "Item 2.02: Results of Operations, EPS $1.05 per share")
 
 
 def test_en_mode_alerte_les_sources_officielles_ne_gardent_que_les_incidents(monkeypatch):
@@ -153,6 +159,12 @@ def test_le_flux_edgar_ne_garde_que_les_8k_item_105(monkeypatch):
         "href='https://www.sec.gov/Archives/edgar/data/2/000000000226000001/index.htm'/>"
         f"<updated>{maintenant}</updated>"
         "<summary>Filed: 2026-12-29 Item 2.02: Results of Operations</summary>"
+        "</entry>"
+        "<entry><title>8-K - Third Corp (0000000003) (Filer)</title>"
+        "<link rel='alternate' type='text/html' "
+        "href='https://www.sec.gov/Archives/edgar/data/3/000000000326000001/index.htm'/>"
+        f"<updated>{maintenant}</updated>"
+        "<summary>Filed: 2026-12-29 Item 2.02: Results of Operations, EPS $1.05 per share</summary>"
         "</entry></feed>"
     ).encode("utf-8")
     monkeypatch.setattr(veille, "ALERT_MODE", True)
@@ -170,3 +182,83 @@ def test_le_flux_edgar_ne_garde_que_les_8k_item_105(monkeypatch):
     assert articles[0].title.startswith("8-K - Example Corp")
     assert articles[0].incident_officiel is True
     assert "2.02" not in articles[0].detail
+    assert "Third Corp" not in {a.title for a in articles}
+
+
+def test_un_doublon_de_lien_ne_perd_pas_le_drapeau_officiel():
+    premier = veille.Article(
+        source="Ransomware.live", title="Unauthorized exfiltration from a testing environment",
+        link="https://blog.google/example", date=datetime.now(timezone.utc), score=4)
+    officiel = veille.Article(
+        source="Google Security Blog", title="Unauthorized exfiltration from a testing environment",
+        link="https://blog.google/example", date=datetime.now(timezone.utc), score=5,
+        incident_officiel=True)
+
+    groupes, _ = veille.group_articles([([premier], None), ([officiel], None)])
+
+    conserves = [a for articles in groupes.values() for a in articles]
+    assert len(conserves) == 1
+    assert conserves[0] is premier
+    assert conserves[0].incident_officiel is True
+
+
+def test_en_mode_alerte_le_doublon_de_lien_garde_la_copie_officielle(monkeypatch):
+    tiers = veille.Article(
+        source="Ransomware.live (victims)",
+        title="Unauthorized exfiltration from a testing environment",
+        link="https://blog.google/example", date=datetime.now(timezone.utc), score=4)
+    officiel = veille.Article(
+        source="Google Security Blog",
+        title="Unauthorized exfiltration from a testing environment",
+        link="https://blog.google/example", date=datetime.now(timezone.utc), score=5,
+        incident_officiel=True)
+    monkeypatch.setattr(veille, "ALERT_MODE", True)
+
+    groupes, _ = veille.group_articles(
+        [([tiers], None), ([officiel], None)])
+
+    conserves = [a for articles in groupes.values() for a in articles]
+    assert len(conserves) == 1
+    assert conserves[0] is officiel
+    assert conserves[0].source == "Google Security Blog"
+
+
+def test_en_mode_quotidien_le_doublon_de_lien_garde_son_ordre(monkeypatch):
+    tiers = veille.Article(
+        source="Ransomware.live (victims)",
+        title="Unauthorized exfiltration from a testing environment",
+        link="https://blog.google/example", date=datetime.now(timezone.utc), score=4)
+    officiel = veille.Article(
+        source="Google Security Blog",
+        title="Unauthorized exfiltration from a testing environment",
+        link="https://blog.google/example", date=datetime.now(timezone.utc), score=5,
+        incident_officiel=True)
+    monkeypatch.setattr(veille, "ALERT_MODE", False)
+
+    groupes, _ = veille.group_articles(
+        [([tiers], None), ([officiel], None)])
+
+    conserves = [a for articles in groupes.values() for a in articles]
+    assert len(conserves) == 1
+    assert conserves[0] is tiers
+    assert conserves[0].incident_officiel is True
+
+
+def test_une_divulgation_officielle_survit_a_la_troncature_alert_max():
+    hauts = []
+    for rang in range(5):
+        hauts.append(veille.Article(
+            source="CERT-FR", title=f"Criticite {rang}",
+            link=f"https://cert.example/{rang}",
+            date=datetime.now(timezone.utc), score=18))
+    officiel = veille.Article(
+        source="Google Security Blog",
+        title="Unauthorized exfiltration from a testing environment",
+        link="https://blog.google/example",
+        date=datetime.now(timezone.utc), score=5, incident_officiel=True)
+    groupes = {"CERT-FR": hauts, "Google Security Blog": [officiel]}
+
+    majeurs = veille.choose_alerts(groupes, set())
+
+    assert officiel in majeurs[:veille.ALERT_MAX]
+    assert majeurs[0] is officiel

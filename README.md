@@ -176,14 +176,16 @@ configuration is corrected or the run succeeds.
 **Official incident disclosures** are a separate alert channel. In alert mode the engine
 also polls the official security feeds of Google, Microsoft, AWS, Apple and OpenAI, plus
 the SEC EDGAR `getcurrent` Atom feed (count 100) for Form 8-K, filtered client-side on
-the item-number keyword list (`1.05`, `material cybersecurity incident`,
-`cybersecurity incident`). For the five blogs, only
+the contextual keyword list (`item 1.05`, `items 1.05`, `material cybersecurity
+incident`). For the five blogs, only
 posts whose title or summary announces a confirmed incident (exfiltration, unauthorized
 access, breach, security incident, cyberattack, ransomware attack, compromise, stolen
 code/data, intrusion) are kept and flagged `incident_officiel`; they are selected for an
 alert even when their ordinary score is below the usual floor. Other posts from those
-feeds stay in the daily report only. Every kept EDGAR filing is treated as an incident
-disclosure. Anthropic has no official RSS feed at the
+feeds stay in the daily report only. In alert mode an official incident disclosure is
+also ordered before other alerts, so it is not cut by the `ALERT_MAX` cap, and when
+several sources share the same link the official disclosure is the one kept. The daily
+report keeps its own link order. Anthropic has no official RSS feed at the
 checked addresses, so it is not integrated. SEC endpoints answered HTTP 403 to the
 evaluation host (no bypass attempted); the EDGAR source is declared with the official
 `getcurrent` Atom URL and exercised with an offline fixture, but its live response could

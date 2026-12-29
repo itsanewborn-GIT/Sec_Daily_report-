@@ -368,14 +368,17 @@ feed also remains available to the daily report with the relevance filter and a 
 cap) — plus the official SEC EDGAR **Form 8-K Item 1.05** feed
 (`https://www.sec.gov/cgi-bin/browse-edgar?company=&CIK=&type=8-K&owner=include&count=100&action=getcurrent&output=atom`).
 The EDGAR feed is filtered in the engine by a keyword list applied to the entry summary
-(item `1.05`, `material cybersecurity incident`, `cybersecurity incident`); each retained
+(item `1.05`, `items 1.05`, `material cybersecurity incident`); each retained
 filing is an incident disclosure. The `getcurrent` endpoint itself does not filter on the
 item; that filtering is ours. For the five vendor blogs, alert mode keeps only items whose title
 or summary announces a confirmed incident (unauthorised access/exfiltration, breach,
 security incident, cyberattack, ransomware attack, compromise, stolen code/data,
 intrusion). Those items carry the `incident_officiel` flag and are selected for an alert
 even below the ordinary score floor; the other posts from these feeds remain
-daily-report material only. This is what captures the Google disclosure of 29 December
+daily-report material only. In alert mode, official incident disclosures sort ahead of
+other alerts so the `ALERT_MAX` truncation cannot drop them, and the official copy is the
+one kept when several sources share a link; the daily report keeps its own link order.
+This is what captures the Google disclosure of 29 December
 2026 about Gemini 4 Hydrogen/Carbon, which the ordinary alert path could not see (Google
 Security Blog is a blog, not a CERT feed) and whose score otherwise stayed below the alert
 threshold.

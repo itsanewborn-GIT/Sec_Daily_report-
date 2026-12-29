@@ -2053,7 +2053,7 @@ RSS_SOURCES = [
     {"name": "VulnCheck", "url": "https://www.vulncheck.com/feed/blog/atom.xml", "category": INTEL},
     {"name": "Google Security Blog", "url": "https://blog.google/innovation-and-ai/technology/safety-security/rss/", "category": INTEL},
     {"name": "OpenAI News", "url": "https://openai.com/news/rss.xml", "category": INTEL, "filter": True, "max": 20},
-    {"name": "SEC EDGAR 8-K (Item 1.05)", "url": "https://www.sec.gov/cgi-bin/browse-edgar?company=&CIK=&type=8-K&owner=include&count=100&action=getcurrent&output=atom", "category": INTEL, "require_any_texte": ("1.05", "material cybersecurity incident", "cybersecurity incident"), "max": 10},
+    {"name": "SEC EDGAR 8-K (Item 1.05)", "url": "https://www.sec.gov/cgi-bin/browse-edgar?company=&CIK=&type=8-K&owner=include&count=100&action=getcurrent&output=atom", "category": INTEL, "require_any_texte": ("item 1.05", "items 1.05", "material cybersecurity incident"), "max": 10},
     {"name": "VirusTotal Blog", "url": "https://blog.virustotal.com/feeds/posts/default", "category": INTEL},
     # Mandiant a rejoint Google Cloud : mandiant.com redirige, le flux vit chez FeedBurner.
     {"name": "Mandiant (GTIG)", "url": "https://feeds.feedburner.com/threatintelligence/pvexyqv7v0v", "category": INTEL},
@@ -4019,15 +4019,19 @@ _RE_INCIDENT_OFFICIEL = re.compile(
     r"\b(?:"
     r"unauthori[sz]ed\s+(?:exfiltration|access|disclosure)|"
     r"exfiltrat(?:ion|ed)|"
-    r"(?:data|security|cyber)\s+breach|"
-    r"security\s+incident|cyber\s+incident|cyber\s?attack|"
-    r"ransomware\s+(?:attack|incident)|"
-    r"compromis(?:e|ed)|"
+    r"(?:data|code|source|model)\s+exfiltration|"
+    r"exfiltration\s+of\s+(?:code|data|source|model)|"
+    r"compromis(?:e|ed)\s+(?:account|credentials?|environment|systems?|data)|"
+    r"security\s+incident\s+(?:at|affecting|involving)\s+"
+    r"(?:us|our\s+(?:company|systems|environment|data))|"
+    r"ransomware\s+(?:attack|incident)\s+(?:at|against|affecting|on)\s+"
+    r"(?:us|our\s+(?:company|systems|environment|data))|"
+    r"we\s+(?:experienced|suffered)\s+(?:an?\s+)?(?:security\s+incident|"
+    r"cyber\s?attack|ransomware|intrusion|breach|exfiltration)|"
+    r"we\s+detected\s+(?:an?\s+)?(?:unauthori[sz]ed|breach|intrusion|exfiltration)|"
     r"stolen\s+(?:code|data|source|model|credentials?)|"
     r"theft\s+of\s+(?:code|data|source|model)|"
-    r"intrusion|"
-    r"attacker\s+(?:accessed|obtained|stole)|"
-    r"we\s+(?:detected|experienced|identified)\b"
+    r"attacker\s+(?:accessed|obtained|stole)"
     r")",
     re.IGNORECASE,
 )
@@ -4038,8 +4042,9 @@ def _est_divulgation_incident_officielle(source: str, titre: str, resume: str) -
     if source not in OFFICIAL_INCIDENT_SOURCES:
         return False
     if source == "SEC EDGAR 8-K (Item 1.05)":
-        # La source est deja filtree sur l'item 1.05 par require_any_texte.
-        return True
+        return bool(re.search(
+            r"\bitems?\s+1\.05\b|\bmaterial cybersecurity incident",
+            f"{titre} {resume}", re.IGNORECASE))
     return bool(_RE_INCIDENT_OFFICIEL.search(f"{titre} {resume}"))
 
 
@@ -8932,17 +8937,28 @@ def group_articles(results) -> tuple[dict[str, list[Article]], list[str]]:
     # dans la table des API ; sans ce tri stable, il devenait le représentant du CVE puis
     # son groupe était écarté des alertes, faisant perdre aussi l'article NVD plus fort.
     ordonnes = [a for articles, _ in results for a in articles]
-    ordonnes.sort(key=lambda a: a.source in SOURCES_SANS_ALERTE_SEULE)
+    # En mode alerte, une divulgation officielle d'incident passe avant les autres copies
+    # d'un même lien : sinon l'API Ransomware.live, collectée en premier, garde le lien et
+    # l'alerte cite une source tierce. Le rapport quotidien garde son ordre d'origine.
+    ordonnes.sort(key=lambda a: (a.source in SOURCES_SANS_ALERTE_SEULE,
+                                  ALERT_MODE and not a.incident_officiel))
     groups: dict[str, list[Article]] = {}
     new_links: list[str] = []
     seen_links: set[str] = set()
+    garde_par_lien: dict[str, Article] = {}
     unique: list[Article] = []
     cve_to_article: dict[str, Article] = {}
 
     for a in ordonnes:
         if a.link in seen_links:  # même lien publié par deux sources
+            garde = garde_par_lien.get(a.link)
+            if garde is not None and a.incident_officiel:
+                # Le doublon non officiel peut gagner par son ordre d'arrivée ;
+                # le drapeau officiel ne doit pas disparaître pour autant.
+                garde.incident_officiel = True
             continue
         seen_links.add(a.link)
+        garde_par_lien[a.link] = a
         new_links.append(a.link)
         cves = set(a.cves)
         if cves and cves.issubset(cve_to_article):
@@ -11309,7 +11325,10 @@ def choose_alerts(groups: dict[str, list[Article]], known: set[str]) -> list[Art
                 if (a.incident_officiel or a.score >= _alert_floor(a))
                 and not already_alerted(a, known)
                 and a.source not in SOURCES_SANS_ALERTE_SEULE]
-    selected.sort(key=lambda a: (a.score, a.volume, a.date), reverse=True)
+    # Les divulgations officielles d'incident sont classes en tete : leur score ordinaire
+    # reste bas (poids de source) et serait coupe par la troncature ALERT_MAX.
+    selected.sort(key=lambda a: (a.incident_officiel, a.score, a.volume, a.date),
+                  reverse=True)
     return selected
 
 
