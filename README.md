@@ -4,6 +4,11 @@ A self-hosted daily intelligence brief **built for a European footprint**. It ca
 
 No dashboard, no account, no SaaS. A Python script, four GitHub Actions workflows, and your inbox.
 
+> **Public repository, 29 December 2026.** This repository starts a clean public history.
+> The previous private repository, its history and pull requests are kept in the private
+> archive `itsanewborn-GIT/Sec_Daily_report--archive-2026-12-29`; no release or tag was
+> published at the switch.
+
 ---
 
 ## What it does
