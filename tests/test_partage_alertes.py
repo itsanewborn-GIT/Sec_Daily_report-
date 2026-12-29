@@ -73,10 +73,12 @@ def test_le_mail_d_alerte_reprend_le_meme_pied_logo_que_le_rapport():
     sources = re.findall(r'<img\b[^>]*\bsrc="([^"]+)"', html, re.IGNORECASE)
     assert sources == [
         f"{veille.PARTAGE_LOGO_BASE}{cle}.png"
-        for cle in ("x", "bluesky", "telegram", "discord")
+        for cle in ("x", "bluesky", "telegram")
     ]
+    assert "discord.png" not in html
+    assert 'title="Partager sur Discord"' in html and ">Discord</a>" in html
     assert html.index("Partager sur") < html.index("Generated automatically by")
-    assert html.count('width="20" height="20"') == 4
+    assert html.count('width="20" height="20"') == 3
     assert "Partager sur" in texte
     assert texte.index("Partager sur") > texte.index("Generated automatically by SecDailyBrief")
     assert "Generated automatically by SecDailyBrief\n\n\nPartager sur" in texte
@@ -112,7 +114,9 @@ def test_l_alerte_orca_a_le_meme_pied_dans_ses_deux_formats():
     assert partage["textes"]["bluesky"]["texte"].startswith("AI security alert:")
     assert veille._partage_bloc_html(partage) in html
     assert veille._partage_bloc_texte(partage) in texte
-    assert html.count("<img ") == 4
+    assert html.count("<img ") == 3
+    assert "discord.png" not in html
+    assert 'title="Partager sur Discord"' in html and ">Discord</a>" in html
     assert "<script>x</script>" not in html
 
 

@@ -7873,11 +7873,11 @@ def liens_partage(partage: dict) -> dict[str, str]:
 
 
 def _partage_bloc_html(partage: dict) -> str:
-    """Pied de mail : « Partager sur » suivi des logos X, Bluesky, Telegram et Discord."""
+    """Pied de mail : logos X, Bluesky, Telegram puis Discord en texte (sans son logo)."""
     liens = liens_partage(partage)
     morceaux = []
     for cle, nom in (
-        ("x", "X"), ("bluesky", "Bluesky"), ("telegram", "Telegram"), ("discord", "Discord")
+        ("x", "X"), ("bluesky", "Bluesky"), ("telegram", "Telegram")
     ):
         morceaux.append(
             f'<a href="{html.escape(liens[cle], quote=True)}" target="_blank" '
@@ -7886,6 +7886,12 @@ def _partage_bloc_html(partage: dict) -> str:
             f'<img src="{PARTAGE_LOGO_BASE}{cle}.png" width="20" height="20" '
             f'alt="{nom}" style="border:0;vertical-align:middle;margin:0 2px"></a>'
         )
+    morceaux.append(
+        f'<a href="{html.escape(liens["discord"], quote=True)}" target="_blank" '
+        'rel="noopener noreferrer" title="Partager sur Discord" '
+        'style="text-decoration:none;color:#555;font-weight:600;margin:0 2px">'
+        "Discord</a>"
+    )
     return (
         '<p style="margin:18px 0 0;text-align:center;font-size:12px;color:#555">'
         'Partager sur ' + "".join(morceaux) + "</p>"

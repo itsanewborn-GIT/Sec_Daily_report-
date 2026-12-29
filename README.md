@@ -33,8 +33,9 @@ Each line carries what you actually need to triage it: severity badge, country f
 Every HTML entry that has a description gets the **same bounded summary treatment**, regardless of its score: one line, at most **240 characters**, cut on a sentence or word boundary, without repeating a title that already contains it. A long source description (the OpenEMR advisory exceeded 1,400 characters in the 23 December report) is shortened; an orange `important` item no longer stays bare while only red ones get text. GitHub advisories use their fuller API `description` (previously only its ~120-character `summary`), and a VulnCheck KEV entry whose only detail is provenance says explicitly that the source supplied no vulnerability description. The native text report and the original source link keep their existing roles.
 
 The daily HTML email and every alert email (ordinary and AI/Orca) end with the same
-“Partager sur” footer: X, Bluesky, Telegram and Discord logo links. Discord has no
-pre-filled web intent: its logo opens https://discord.com/app where the message is pasted.
+“Partager sur” footer: X, Bluesky and Telegram logo links, then Discord as a plain text
+link (its logo is not used). Discord has no pre-filled web intent: its text link opens
+https://discord.com/app where the message is pasted.
 The plain-text email alternative carries the same share URLs in clear. Chat alert posts (Slack, Discord, Telegram) are not
 changed by this footer. Logos are the only remote resources in
 those HTML emails; loading them reveals the reader's IP to the GitHub Pages host, and a
@@ -61,8 +62,8 @@ in chat. X, Bluesky and Telegram “Partager sur” texts use this same template
 carries `#Cybersecurity`, the message ends with one short `Details:` link and has no final
 hashtag line. The daily share lists the day's retained priorities; an alert share lists up
 to three compact alert summaries (`+N more on the page` when applicable). Orca shares keep
-their `AI security alert: …` format. Discord has no pre-filled text share and its email logo
-is unchanged. Orca chat alerts use `🚨 New AI security alerts`, the same three-line cap and
+their `AI security alert: …` format. Discord has no pre-filled text share: its email entry is
+a plain text link, not a logo. Orca chat alerts use `🚨 New AI security alerts`, the same three-line cap and
 separate surplus/pending counters, and an explicit final
 `Source: Orca AI Incident Archive (CC BY 4.0)` attribution line.
 
