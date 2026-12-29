@@ -158,14 +158,19 @@ of the attempted denominator.
 
 Chat alert targets come from the `WEBHOOKS` JSON list and may be `slack`, `discord`,
 `telegram` or `bluesky`. A `bluesky` target carries an account identifier and an app
-password. The engine opens an AT Protocol session only on `https://bsky.social`, derives a
+password. The engine opens an AT Protocol session only on `https://bsky.social` (accounts
+hosted on that PDS; identifiers on another PDS are not resolved), derives a
 deterministic TID from the post text, checks `getRecord`, then writes with `putRecord`; the
 same text is never posted twice and an existing record with different text is refused. The
-Bluesky text is composed separately and kept to 300 graphemes and 3,000 UTF-8 bytes (ordinary
+Bluesky text is composed separately with a conservative local count (NFC, combining marks
+excluded; extended grapheme clusters such as ZWJ emoji may count as several units) kept at 300
+units and 3,000 UTF-8 bytes (ordinary
 alerts: same `🚨 New #Cybersecurity alerts` header, compact lines and one short link; Orca
 alerts keep their CC BY 4.0 attribution). Only the failed channel is retried and an
 uncertain delivery is not replayed automatically; the retry queue stores the bounded text
-but never the identifier, password or session token.
+but never the identifier, password or session token. A channel marked failed — including a
+deterministic 4xx or an invalid credential — stays queued, within the outbox bound, until the
+configuration is corrected or the run succeeds.
 
 Schema version 3 adds `scores_fantomes` next to the real history. This **shadow score**
 (`SCORE_FANTOME_VERSION = 1`, `evaluer_score_fantome`, `appliquer_score_fantome`) is a

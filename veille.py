@@ -7712,6 +7712,12 @@ def _partage_poids_x(texte: str) -> int:
 
 
 def _partage_longueur_bluesky(texte: str) -> int:
+    """Mesure locale conservatrice, sans implementer UAX #29.
+
+    Les marques combinantes sont exclues apres NFC ; les sequences ZWJ, drapeaux et
+    modificateurs de teint peuvent donc compter plusieurs unites pour un graphieme.
+    Le serveur ne recoit jamais un texte plus long que ce que cette mesure accepte.
+    """
     return sum(1 for c in unicodedata.normalize("NFC", texte) if not unicodedata.combining(c))
 
 
@@ -10593,9 +10599,9 @@ def _cible_utilisable(cible: dict) -> bool:
                     and str(cible.get("chat") or "").strip())
     if genre == "bluesky":
         identifiant = str(cible.get("identifier") or "").strip()
-        motdepasse = str(cible.get("password") or "")
+        motdepasse = str(cible.get("password") or "").strip()
         if (not identifiant or not motdepasse or len(identifiant) > 253
-                or len(motdepasse) > 256 or any(c in motdepasse for c in "\r\n\t")):
+                or len(motdepasse) > 256 or any(c.isspace() for c in motdepasse)):
             return False
         return bool(
             re.fullmatch(r"@?[A-Za-z0-9][A-Za-z0-9._-]{0,252}", identifiant)
@@ -10723,6 +10729,7 @@ def _poster_bluesky_detail(identifiant: str, mot_de_passe: str, texte: str
     if len(texte.encode("utf-8")) > 3000:
         return 0, "message Bluesky trop volumineux", "failed"
     identifiant = identifiant.strip()
+    mot_de_passe = mot_de_passe.strip()
     if identifiant.startswith("@"):
         identifiant = identifiant[1:]
     try:
@@ -11397,8 +11404,12 @@ def message_alerte_orca(articles: list[Article], reste: int = 0) -> str:
 
 
 def _message_alerte_bluesky_borne(entete: str, resumes: list[str], reste: int, url: str,
-                                  attribution: str | None = None) -> str:
-    """Message d'alerte Bluesky : 300 graphemes au plus, lignes retirees si besoin."""
+                                  attribution: str | None = None) -> str | None:
+    """Message d'alerte Bluesky : mesure conservatrice, lignes retirees si besoin.
+
+    Rend None si meme le minimum (entete, lien, attribution) depasse la limite ; l'appelant
+    laisse alors le canal Bluesky echouer proprement sans couper le reste du run.
+    """
     for nb in range(min(3, len(resumes)), -1, -1):
         surplus = len(resumes) - nb
         for avec_reste in ((True, False) if reste > 0 else (False,)):
@@ -11416,10 +11427,10 @@ def _message_alerte_bluesky_borne(entete: str, resumes: list[str], reste: int, u
                 if (_partage_longueur_bluesky(texte) <= PARTAGE_LIMITE_BLUESKY
                         and len(texte.encode("utf-8")) <= 3000):
                     return texte
-    raise AssertionError("meme le message Bluesky minimal depasse la limite")  # pragma: no cover
+    return None
 
 
-def message_alerte_bluesky(articles: list[Article], reste: int = 0) -> str:
+def message_alerte_bluesky(articles: list[Article], reste: int = 0) -> str | None:
     """Modele d'alerte Bluesky : meme gabarit que X, borne a 300 graphemes."""
     return _message_alerte_bluesky_borne(
         ENTETE_ALERTES,
@@ -11427,7 +11438,7 @@ def message_alerte_bluesky(articles: list[Article], reste: int = 0) -> str:
         reste, _url_alerte_courte(articles, kind="cyber"))
 
 
-def message_alerte_bluesky_orca(articles: list[Article], reste: int = 0) -> str:
+def message_alerte_bluesky_orca(articles: list[Article], reste: int = 0) -> str | None:
     """Alerte IA Bluesky, avec l'attribution CC BY 4.0 conservee."""
     return _message_alerte_bluesky_borne(
         "🚨 New AI security alerts",
