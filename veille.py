@@ -4026,13 +4026,17 @@ _RE_INCIDENT_OFFICIEL = re.compile(
     r"(?:us|our\s+(?:company|systems|environment|data))|"
     r"ransomware\s+(?:attack|incident)\s+(?:at|against|affecting|on)\s+"
     r"(?:us|our\s+(?:company|systems|environment|data))|"
-    r"we\s+(?:experienced|suffered)\s+(?:an?\s+)?(?:security\s+incident|"
-    r"cyber\s?attack|ransomware|intrusion|breach|exfiltration)|"
-    r"we\s+(?:detected|identified|discovered|confirmed)\s+(?:an?\s+)?"
-    r"(?:unauthori[sz]ed|security\s+incident|cyber\s?attack|intrusion|breach|"
-    r"exfiltration)|"
-    r"we\s+(?:are\s+)?investigating\s+(?:an?\s+)?(?:security\s+incident|"
+    r"(?:we\s+(?:have\s+|has\s+)?|we['’]ve\s+)(?:experienced|suffered)\s+"
+    r"(?:an?\s+)?(?:(?:major|serious|significant|critical|severe|recent|"
+    r"possible|potential)\s+)?(?:security\s+incident|cyber\s?attack|ransomware|"
+    r"intrusion|breach|exfiltration)|"
+    r"(?:we\s+(?:have\s+|has\s+)?|we['’]ve\s+)(?:detected|identified|discovered|"
+    r"confirmed)\s+(?:an?\s+)?(?:(?:major|serious|significant|critical|severe|"
+    r"recent|possible|potential)\s+)?(?:unauthori[sz]ed|security\s+incident|"
     r"cyber\s?attack|intrusion|breach|exfiltration)|"
+    r"we\s+(?:are\s+|have\s+been\s+)?investigating\s+(?:an?\s+)?"
+    r"(?:(?:major|serious|significant|critical|severe|recent|possible|potential)\s+)?"
+    r"(?:security\s+incident|cyber\s?attack|intrusion|breach|exfiltration)|"
     r"stolen\s+(?:code|data|source|model|credentials?)|"
     r"theft\s+of\s+(?:code|data|source|model)|"
     r"attacker\s+(?:accessed|obtained|stole)"
@@ -4044,9 +4048,9 @@ _RE_INCIDENT_OFFICIEL = re.compile(
 # Un titre de conseil, de formation ou de recherche n'annonce pas un incident subi par
 # l'editeur, meme s'il contient « unauthorized access » ou « exfiltration ».
 _RE_CONSEIL_INCIDENT = re.compile(
-    r"\b(?:how\s+to|prevent(?:ing|ion)?|protect(?:ing|ion)?|mitigat(?:e|ing|ion)?|"
-    r"best\s+practices?|tips?|guide|guidance|playbook|checklist|steps?\s+to|"
-    r"lessons?|webinar|podcast|training|awareness|what\s+to\s+do|"
+    r"\b(?:how[-\s]+to|prevent(?:ing|ion)?|protect(?:ing|ion)?|mitigat(?:e|ing|ion)?|"
+    r"best\s+practices?|tips?|guides?|guidance|playbooks?|checklists?|steps?\s+to|"
+    r"lessons?|webinars?|podcasts?|trainings?|awareness|what\s+to\s+do|"
     r"defend(?:ing)?\s+against|stay(?:ing)?\s+safe|security\s+advice)\b",
     re.IGNORECASE,
 )
@@ -4066,12 +4070,24 @@ def _est_divulgation_incident_officielle(source: str, titre: str, resume: str) -
     if source not in OFFICIAL_INCIDENT_SOURCES:
         return False
     if source == "SEC EDGAR 8-K (Item 1.05)":
-        texte = f"{titre} {resume}"
-        if re.search(r"\bitems?\s+1\.05\b", texte, re.IGNORECASE):
-            return True
-        for trouve in re.finditer(r"\bmaterial cybersecurity incident", texte, re.IGNORECASE):
-            avant = texte[max(0, trouve.start() - 60):trouve.start()]
-            if not re.search(r"\b(?:no|not|non|without|never)", avant, re.IGNORECASE):
+        texte = " ".join(f"{titre} {resume}".split())
+
+        def nie(trouve: re.Match) -> bool:
+            prefixe = texte[:trouve.start()]
+            bornes = [borne.end() for borne in re.finditer(r"[.!?;](?!\d)", prefixe)]
+            debut = bornes[-1] if bornes else 0
+            fenetre = prefixe[max(debut, len(prefixe) - 120):]
+            return bool(re.search(r"\b(?:no|not|non|without|never)", fenetre, re.IGNORECASE))
+
+        incidents = list(re.finditer(
+            r"\bmaterial cybersecurity incident\b", texte, re.IGNORECASE))
+        if incidents:
+            for trouve in incidents:
+                if not nie(trouve):
+                    return True
+            return False
+        for trouve in re.finditer(r"\bitems?\s+1\.05\b", texte, re.IGNORECASE):
+            if not nie(trouve):
                 return True
         return False
     if _RE_CONSEIL_INCIDENT.search(titre):
@@ -4085,7 +4101,9 @@ def _est_divulgation_incident_officielle(source: str, titre: str, resume: str) -
         return bool(re.search(
             rf"\b(?:security\s+incident|cyber\s?attack|ransomware\s+(?:attack|incident)|"
             rf"breach|intrusion)\s+(?:at|against|affecting|in|involving|on)\s+"
-            rf"(?:the\s+)?(?:{noms})\b",
+            rf"(?:the\s+)?(?:{noms})\b(?!['’]s\b)"
+            rf"(?!\s+(?:partner|provider|vendor|customer|client|supplier|"
+            rf"third[-\s]?party)\b)",
             texte, re.IGNORECASE))
     return False
 

@@ -53,6 +53,14 @@ def test_une_divulgation_officielle_est_reconnue_et_les_conseils_ne_le_sont_pas(
     assert veille._est_divulgation_incident_officielle(
         "Microsoft Security", "We identified a security incident", "")
     assert veille._est_divulgation_incident_officielle(
+        "Microsoft Security", "We have identified a security incident", "")
+    assert veille._est_divulgation_incident_officielle(
+        "Microsoft Security", "We identified a major security incident", "")
+    assert veille._est_divulgation_incident_officielle(
+        "Microsoft Security", "We have been investigating a serious cyberattack", "")
+    assert veille._est_divulgation_incident_officielle(
+        "Microsoft Security", "We've detected unauthorized access", "")
+    assert veille._est_divulgation_incident_officielle(
         "Microsoft Security", "We are investigating a cyberattack affecting our systems", "")
     assert veille._est_divulgation_incident_officielle(
         "Google Security Blog", "Security incident at Google", "")
@@ -72,11 +80,15 @@ def test_une_divulgation_officielle_est_reconnue_et_les_conseils_ne_le_sont_pas(
             "Unauthorized access: what to do next",
             "5 steps to prevent data exfiltration",
             "Exfiltration prevention for security teams",
-            "Compromised account guidance"):
+            "Compromised account guidance",
+            "Guides to detect unauthorized access in your environment",
+            "How-to detect unauthorized access in your environment"):
         assert not veille._est_divulgation_incident_officielle(
             "Google Security Blog", titre, "Security teams share advice."), titre
     assert not veille._est_divulgation_incident_officielle(
         "Google Security Blog", "Security incident at a third-party provider", "")
+    assert not veille._est_divulgation_incident_officielle(
+        "Google Security Blog", "Security incident at Google's third-party provider", "")
     assert not veille._est_divulgation_incident_officielle(
         "BleepingComputer", "Unauthorized exfiltration from a testing environment", "")
     assert veille._est_divulgation_incident_officielle(
@@ -91,9 +103,22 @@ def test_une_divulgation_officielle_est_reconnue_et_les_conseils_ne_le_sont_pas(
     assert not veille._est_divulgation_incident_officielle(
         "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
         "Item 2.02: Non-material cybersecurity incident")
+    assert not veille._est_divulgation_incident_officielle(
+        "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
+        "Item 1.05: No material cybersecurity incident")
+    assert not veille._est_divulgation_incident_officielle(
+        "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
+        "There was no Item 1.05 material cybersecurity incident")
     assert veille._est_divulgation_incident_officielle(
         "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
         "Material Cybersecurity Incident")
+    assert veille._est_divulgation_incident_officielle(
+        "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
+        "Material  Cybersecurity  Incident")
+    assert veille._est_divulgation_incident_officielle(
+        "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
+        "No material cybersecurity incident was identified. "
+        "A material cybersecurity incident later occurred")
 
 
 def test_en_mode_alerte_les_sources_officielles_ne_gardent_que_les_incidents(monkeypatch):
@@ -203,6 +228,25 @@ def test_le_flux_edgar_ne_garde_que_les_8k_item_105(monkeypatch):
         "href='https://www.sec.gov/Archives/edgar/data/5/000000000526000001/index.htm'/>"
         f"<updated>{maintenant}</updated>"
         "<summary>Filed: 2026-12-29 Item 2.02: No material cybersecurity incident</summary>"
+        "</entry>"
+        "<entry><title>8-K - Sixth Corp (0000000006) (Filer)</title>"
+        "<link rel='alternate' type='text/html' "
+        "href='https://www.sec.gov/Archives/edgar/data/6/000000000626000001/index.htm'/>"
+        f"<updated>{maintenant}</updated>"
+        "<summary>Filed: 2026-12-29 Material  Cybersecurity  Incident reported</summary>"
+        "</entry>"
+        "<entry><title>8-K - Seventh Corp (0000000007) (Filer)</title>"
+        "<link rel='alternate' type='text/html' "
+        "href='https://www.sec.gov/Archives/edgar/data/7/000000000726000001/index.htm'/>"
+        f"<updated>{maintenant}</updated>"
+        "<summary>Filed: 2026-12-29 Item 1.05: No material cybersecurity incident</summary>"
+        "</entry>"
+        "<entry><title>8-K - Eighth Corp (0000000008) (Filer)</title>"
+        "<link rel='alternate' type='text/html' "
+        "href='https://www.sec.gov/Archives/edgar/data/8/000000000826000001/index.htm'/>"
+        f"<updated>{maintenant}</updated>"
+        "<summary>Filed: 2026-12-29 Item 2.02: No material cybersecurity incident was "
+        "identified. A material cybersecurity incident later occurred</summary>"
         "</entry></feed>"
     ).encode("utf-8")
     monkeypatch.setattr(veille, "ALERT_MODE", True)
@@ -217,7 +261,8 @@ def test_le_flux_edgar_ne_garde_que_les_8k_item_105(monkeypatch):
 
     assert erreur is None
     titres = {a.title.split(" (")[0] for a in articles}
-    assert titres == {"8-K - Example Corp", "8-K - Fourth Corp"}
+    assert titres == {"8-K - Example Corp", "8-K - Fourth Corp", "8-K - Sixth Corp",
+                      "8-K - Eighth Corp"}
     assert all(a.incident_officiel for a in articles)
     assert all("2.02" not in a.detail for a in articles)
 
