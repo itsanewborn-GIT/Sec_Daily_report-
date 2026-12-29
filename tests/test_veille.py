@@ -1102,15 +1102,17 @@ def test_l_alerte_garde_les_psirt_des_produits_suivis(monkeypatch):
 
     assert "Cisco PSIRT" in noms
     assert "Microsoft MSRC" in noms
-    # Les blogs restent dehors même quand leur nom cite un produit suivi.
+    # Les blogs ordinaires restent dehors ; les sources officielles d'incidents entrent.
     assert "Cisco Talos" not in noms
-    assert "Microsoft Security" not in noms
+    assert "Microsoft Security" in noms
 
 
 def test_l_alerte_sans_stack_reste_aux_cert(monkeypatch):
     monkeypatch.setattr(veille, "STACK_PRODUCTS", {})
 
-    assert len(veille.sources_alerte()) == len(veille.ALERT_SOURCES)
+    noms = {source["name"] for source in veille.sources_alerte()}
+    assert noms == ({source["name"] for source in veille.ALERT_SOURCES}
+                    | set(veille.OFFICIAL_INCIDENT_SOURCES))
 
 # --- Alertes en chat : message et publication ---------------------------------------------
 

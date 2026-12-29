@@ -1,6 +1,6 @@
 # Cyber security & OSINT watch
 
-A self-hosted daily intelligence brief **built for a European footprint**. It catalogues 206 public sources — 189 RSS feeds and 17 API collectors — and attempts up to 204 of them in a fully configured run (CERT Santé is temporarily disabled since 18 December 2026; NÚKIB (Czechia) stays in offline observation while its redistribution rights and mixed feed are unresolved; four API collectors stay idle without their optional tokens and the optional VulDB CVE monitor is off by default). The report counts only the sources actually attempted: a disabled feed or an unconfigured collector is neither a success nor a failure. It removes the noise, scores what matters for a given organisation, and sends one e-mail: every morning at 06:00.
+A self-hosted daily intelligence brief **built for a European footprint**. It catalogues 208 public sources — 191 RSS feeds and 17 API collectors — and attempts up to 206 of them in a fully configured run (CERT Santé is temporarily disabled since 18 December 2026; NÚKIB (Czechia) stays in offline observation while its redistribution rights and mixed feed are unresolved; four API collectors stay idle without their optional tokens and the optional VulDB CVE monitor is off by default). The report counts only the sources actually attempted: a disabled feed or an unconfigured collector is neither a success nor a failure. It removes the noise, scores what matters for a given organisation, and sends one e-mail: every morning at 06:00.
 
 No dashboard, no account, no SaaS. A Python script, four GitHub Actions workflows, and your inbox.
 
@@ -73,7 +73,7 @@ separate surplus/pending counters, and an explicit final
 
 This is not a global feed reader with a European filter bolted on: the orientation is in the design.
 
-- **European focus is the section that matters.** Every item mentioning a country of the footprint is regrouped there, so a German advisory about a French subsidiary does not disappear among two hundred headlines. The footprint **ships with 29 entries**, EU included, and lives in `config.json`: change the file and the section follows. The **206 sources** (189 feeds and 17 API collectors) stay in the code: they are URLs and categories, not a perimeter.
+- **European focus is the section that matters.** Every item mentioning a country of the footprint is regrouped there, so a German advisory about a French subsidiary does not disappear among two hundred headlines. The footprint **ships with 29 entries**, EU included, and lives in `config.json`: change the file and the section follows. The **208 sources** (191 feeds and 17 API collectors) stay in the code: they are URLs and categories, not a perimeter.
 - **The national CERTs of the footprint are queried directly** (CERT-FR and ANSSI, CERT-EU, BSI, NCSC-NL, CERT-SE, CCB, CIRCL, CSIRT Italia, INCIBE, NCSC UK, NSM and the others) and the report always closes with their index, even on a quiet day. That is the part that tells you where to look next.
 - **ENISA's EUVD** collector runs alongside CISA's KEV, so the European vulnerability database is covered, not only the American one.
 - **French-language sources are read in French**, never machine-translated (Next, 01net, Zataz, Korben, Clubic, IT-Connect, FrenchBreaches, Le Monde Informatique) because a French breach rarely reaches the English press.
@@ -107,7 +107,7 @@ The aim is not to rank vulnerabilities by CVSS: it is to rank them by how much t
 
 ## Sources
 
-**189 RSS feeds and 17 API collectors**, in five families:
+**191 RSS feeds and 17 API collectors**, in five families:
 
 ```
 CERT & institutions   CERT-FR, CERT-EU, CISA, NCSC-NL, BSI, CERT-SE, NCSC UK…
@@ -172,6 +172,28 @@ uncertain delivery is not replayed automatically; the retry queue stores the bou
 but never the identifier, password or session token. A channel marked failed — including a
 deterministic 4xx or an invalid credential — stays queued, within the outbox bound, until the
 configuration is corrected or the run succeeds.
+
+**Official incident disclosures** are a separate alert channel. In alert mode the engine
+also polls the official security feeds of Google, Microsoft, AWS, Apple and OpenAI, plus
+the SEC EDGAR `getcurrent` Atom feed (count 100) for Form 8-K, filtered client-side on
+the contextual keyword list (`item 1.05`, `items 1.05`, `material cybersecurity
+incident`), after whitespace normalisation, with negated "no material cybersecurity
+incident" lines ignored. EDGAR is a regulator feed, not a vendor blog: every filing whose
+summary lists Item 1.05 is kept, whichever issuer filed it. For the five blogs, only
+posts whose title or summary announces a confirmed incident (exfiltration, unauthorized
+access, breach, security incident, cyberattack, ransomware attack, compromise, stolen
+code/data, intrusion) are kept and flagged `incident_officiel`; titles that read as advice
+or training (how to, best practices, prevention, guidance) are excluded. These items are selected for an
+alert even when their ordinary score is below the usual floor. Other posts from those
+feeds stay in the daily report only. In alert mode an official incident disclosure is
+also ordered before other alerts, so it is not cut by the `ALERT_MAX` cap, and when
+several sources share the same link the official disclosure is the one kept. The daily
+report keeps its own link order. Anthropic has no official RSS feed at the
+checked addresses, so it is not integrated. SEC endpoints answered HTTP 403 to the
+evaluation host (no bypass attempted); the EDGAR source is declared with the official
+`getcurrent` Atom URL and exercised with an offline fixture, but its live response could
+not be verified here. Incident detection stays keyword-based: unusual phrasings can be
+missed and residual false positives are possible; those posts remain in the daily report.
 
 Schema version 3 adds `scores_fantomes` next to the real history. This **shadow score**
 (`SCORE_FANTOME_VERSION = 1`, `evaluer_score_fantome`, `appliquer_score_fantome`) is a

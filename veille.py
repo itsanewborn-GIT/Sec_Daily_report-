@@ -1208,7 +1208,7 @@ RE_FILTER_ROOTS = re.compile(
     r"ransom|ran[cç]on|phishing|hame[cç]on|spyware|trojan|cheval de troie|botnet|backdoor|"
     r"porte d[ée]rob|rootkit|ver informatique|virus|stealer|keylogger|ddos|d[ée]ni de service|"
     r"breach|leak|fuite|violation de donn|vol de donn|attack|attaqu|intrusion|compromis|"
-    r"compromised|s[ée]cur|correctif|espionn|spying|usurpation|arnaque|scam|fraud|spoof|"
+    r"compromised|exfiltrat|s[ée]cur|correctif|espionn|spying|usurpation|arnaque|scam|fraud|spoof|"
     r"credential|identifiant|mot de passe|password|authenti|chiffrement|encrypt|firewall|"
     r"pare-feu|dark ?web|darknet|sabotage|deepfake|rgpd|gdpr|pentest|bug bounty|"
     r"prompt injection|jailbreak|model extraction|guardrail",
@@ -2052,6 +2052,8 @@ RSS_SOURCES = [
     # (le nom de l'éditeur contient « vuln »).
     {"name": "VulnCheck", "url": "https://www.vulncheck.com/feed/blog/atom.xml", "category": INTEL},
     {"name": "Google Security Blog", "url": "https://blog.google/innovation-and-ai/technology/safety-security/rss/", "category": INTEL},
+    {"name": "OpenAI News", "url": "https://openai.com/news/rss.xml", "category": INTEL, "filter": True, "max": 20},
+    {"name": "SEC EDGAR 8-K (Item 1.05)", "url": "https://www.sec.gov/cgi-bin/browse-edgar?company=&CIK=&type=8-K&owner=include&count=100&action=getcurrent&output=atom", "category": INTEL, "require_any_texte": ("item 1.05", "items 1.05", "material cybersecurity incident"), "max": 10},
     {"name": "VirusTotal Blog", "url": "https://blog.virustotal.com/feeds/posts/default", "category": INTEL},
     # Mandiant a rejoint Google Cloud : mandiant.com redirige, le flux vit chez FeedBurner.
     {"name": "Mandiant (GTIG)", "url": "https://feeds.feedburner.com/threatintelligence/pvexyqv7v0v", "category": INTEL},
@@ -2189,13 +2191,21 @@ RSS_SOURCES = [
 ]
 
 # Le mode alerte parcourait tous les flux : 43 Mo par passage, dont deux tiers pour trois
-# hôtes (elastic.co, MSRC, feedburner). L'alerte n'a pas besoin des blogs — elle regarde les
-# CERT nationaux, donc tout flux portant un pays, plus trois organismes sans pays qui
-# publient des avis techniques. Mesuré : 11,5 Mo par passage au lieu de 43,5.
+# hôtes (elastic.co, MSRC, feedburner). L'alerte regarde les CERT nationaux (tout flux
+# portant un pays), trois organismes sans pays et, depuis le 29 décembre 2026, quelques
+# sources officielles pour leurs seules divulgations d'incident. Les autres blogs restent
+# dehors : ils ne portent pas d'avis.
 ALERT_EXTRA = ("CISA Advisories", "JPCERT/CC", "CERT/CC")
 ALERT_SOURCES = tuple(source for source in RSS_SOURCES
                       if not source.get("disabled")
                       and (source.get("country") or source["name"] in ALERT_EXTRA))
+
+#: Blogs ou flux de securite officiels d'editeurs : en mode alerte, seules leurs
+#: divulgations d'incident confirmees sont retenues (pas les conseils ni les produits).
+OFFICIAL_INCIDENT_SOURCES = frozenset({
+    "Google Security Blog", "Microsoft Security", "AWS Security Blog",
+    "Apple Security Research", "OpenAI News", "SEC EDGAR 8-K (Item 1.05)",
+})
 
 
 def sources_alerte() -> tuple[dict, ...]:
@@ -2204,8 +2214,9 @@ def sources_alerte() -> tuple[dict, ...]:
     La liste restreinte aux CERT ramenait le passage de 43 à 11 Mo, mais elle perdait aussi
     les avis Cisco PSIRT et Microsoft MSRC. Mesuré sur un rapport réel : **aucun** des
     articles citant la stack de l'utilisateur ne venait d'une source d'alerte. Les flux dont
-    le nom contient un mot de la stack rentrent donc dans l'alerte — les blogs restent
-    dehors, ils ne portent pas d'avis — ce qui coûte 3,3 Mo sur 43.
+    le nom contient un mot de la stack rentrent donc dans l'alerte. Les blogs restent
+    dehors, sauf les sources officielles dont seules les divulgations d'incident sont
+    gardées en mode alerte.
     """
     selection = list(ALERT_SOURCES)
     vus = {source["name"] for source in selection}
@@ -2223,6 +2234,11 @@ def sources_alerte() -> tuple[dict, ...]:
             continue
         nom = source["name"].lower()
         if any(mot in nom for mot in mots if len(mot) > 2):
+            selection.append(source)
+            vus.add(source["name"])
+    for source in RSS_SOURCES:
+        if (not source.get("disabled") and source["name"] in OFFICIAL_INCIDENT_SOURCES
+                and source["name"] not in vus):
             selection.append(source)
             vus.add(source["name"])
     return tuple(selection)
@@ -2305,7 +2321,8 @@ SOURCE_WEIGHTS = {
     "Graham Cluley": 2, "Security.nl": 1, "The Register": 2,
     "Infosecurity Magazine": 1,
     "Google Project Zero": 3, "VulnCheck": 2, "Unit 42 (Palo Alto)": 3, "Securelist (Kaspersky)": 2,
-    "Google Security Blog": 2, "VirusTotal Blog": 2,
+    "Google Security Blog": 2, "OpenAI News": 2, "VirusTotal Blog": 2,
+    "SEC EDGAR 8-K (Item 1.05)": 3,
     "Bitdefender Labs": 2, "Qualys": 2,
     "Mandiant (GTIG)": 3,
     "CISA ICS Advisories": 3, "Kubernetes Blog": 2, "Malwarebytes Labs": 2,
@@ -2404,6 +2421,7 @@ class Article:
     corroborated_forts: int = 0                        # dont sources de poids >= 3
     also_covered: list[tuple[str, str]] = field(default_factory=list)  # (source, lien) de la même CVE
     orca: dict = field(default_factory=dict)          # preuve et classement d'une fiche Orca
+    incident_officiel: bool = False                   # divulgation d'incident d'un editeur officiel
     # --- score fantôme (phase 3) : mesures sans effet sur score, severity ou alertes ---
     signaux_texte: dict[str, int] = field(default_factory=dict, repr=False)
     volume: int = 0                                  # cardinalité d'un groupe (départage les scores égaux)
@@ -3997,6 +4015,113 @@ def _entry_date(entry) -> datetime | None:
     return None
 
 
+_RE_INCIDENT_OFFICIEL = re.compile(
+    r"\b(?:"
+    r"unauthori[sz]ed\s+(?:exfiltration|access|disclosure)|"
+    r"exfiltrat(?:ion|ed)|"
+    r"(?:data|code|source|model)\s+exfiltration|"
+    r"exfiltration\s+of\s+(?:code|data|source|model)|"
+    r"compromis(?:e|ed)\s+(?:account|credentials?|environment|systems?|data)|"
+    r"security\s+incident\s+(?:at|affecting|involving)\s+"
+    r"(?:us|our\s+(?:company|systems|environment|data))|"
+    r"ransomware\s+(?:attack|incident)\s+(?:at|against|affecting|on)\s+"
+    r"(?:us|our\s+(?:company|systems|environment|data))|"
+    r"(?:we\s+(?:have\s+|has\s+)?|we['’]ve\s+)(?:experienced|suffered)\s+"
+    r"(?:an?\s+)?(?:(?:major|serious|significant|critical|severe|recent|"
+    r"possible|potential)\s+)?(?:security\s+incident|cyber\s?attack|ransomware|"
+    r"intrusion|breach|exfiltration)|"
+    r"(?:we\s+(?:have\s+|has\s+)?|we['’]ve\s+)(?:detected|identified|discovered|"
+    r"confirmed)\s+(?:an?\s+)?(?:(?:major|serious|significant|critical|severe|"
+    r"recent|possible|potential)\s+)?(?:unauthori[sz]ed|security\s+incident|"
+    r"cyber\s?attack|intrusion|breach|exfiltration)|"
+    r"(?:we\s+(?:are\s+|have\s+been\s+)?|we['’]ve\s+(?:been\s+)?)investigating\s+(?:an?\s+)?"
+    r"(?:(?:major|serious|significant|critical|severe|recent|possible|potential)\s+)?"
+    r"(?:unauthori[sz]ed|security\s+incident|cyber\s?attack|ransomware|intrusion|"
+    r"breach|exfiltration)|"
+    r"stolen\s+(?:code|data|source|model|credentials?)|"
+    r"theft\s+of\s+(?:code|data|source|model)|"
+    r"attacker\s+(?:accessed|obtained|stole)"
+    r")",
+    re.IGNORECASE,
+)
+
+
+# Un titre de conseil, de formation ou de recherche n'annonce pas un incident subi par
+# l'editeur, meme s'il contient « unauthorized access » ou « exfiltration ».
+_RE_CONSEIL_INCIDENT = re.compile(
+    r"\b(?:how[-\s]+to|prevent(?:ing|ion)?|protect(?:ing|ion)?|mitigat(?:e|ing|ion)?|"
+    r"best\s+practices?|tips?|guides?|guidance|playbooks?|checklists?|steps?\s+to|"
+    r"lessons?|webinars?|podcasts?|trainings?|awareness|what\s+to\s+do|"
+    r"defend(?:ing)?\s+against|stay(?:ing)?\s+safe|security\s+advice)\b",
+    re.IGNORECASE,
+)
+
+#: Noms sous lesquels un editeur peut designer sa propre organisation dans un titre.
+_VENDEURS_OFFICIELS = {
+    "Google Security Blog": ("google",),
+    "Microsoft Security": ("microsoft",),
+    "AWS Security Blog": ("aws", "amazon"),
+    "Apple Security Research": ("apple",),
+    "OpenAI News": ("openai",),
+}
+
+
+def _est_divulgation_incident_officielle(source: str, titre: str, resume: str) -> bool:
+    """Vrai pour un billet officiel qui annonce un incident subi par son editeur."""
+    if source not in OFFICIAL_INCIDENT_SOURCES:
+        return False
+    if source == "SEC EDGAR 8-K (Item 1.05)":
+        texte = " ".join(f"{titre} {resume}".split())
+        bornes = [borne.end() for borne in re.finditer(r"[.!?;](?!\d)", texte)]
+
+        def borne(trouve: re.Match) -> tuple[int, int]:
+            debut = max([b for b in bornes if b <= trouve.start()], default=0)
+            fin = min([b for b in bornes if b > trouve.start()], default=len(texte))
+            return debut, fin
+
+        def nie(trouve: re.Match) -> bool:
+            debut, fin = borne(trouve)
+            avant = texte[max(debut, trouve.start() - 25):trouve.start()]
+            apres = texte[trouve.end():min(fin, trouve.end() + 30)]
+            if re.search(r"\b(?:no|not|non|without|never)", avant, re.IGNORECASE):
+                return True
+            return bool(re.search(
+                r"\bnot\s+(?:identified|reported|confirmed|detected|occurred|occur|"
+                r"material|filed|present|applicable)\b",
+                apres, re.IGNORECASE))
+
+        incidents = list(re.finditer(
+            r"\bmaterial cybersecurity incident\b", texte, re.IGNORECASE))
+        for trouve in incidents:
+            if not nie(trouve):
+                return True
+        for trouve in re.finditer(r"\bitems?\s+1\.05\b", texte, re.IGNORECASE):
+            debut, fin = borne(trouve)
+            if nie(trouve):
+                continue
+            if any(debut <= incident.start() < fin and nie(incident)
+                   for incident in incidents):
+                continue
+            return True
+        return False
+    if _RE_CONSEIL_INCIDENT.search(titre):
+        return False
+    texte = f"{titre} {resume}"
+    if _RE_INCIDENT_OFFICIEL.search(texte):
+        return True
+    vendeurs = _VENDEURS_OFFICIELS.get(source)
+    if vendeurs:
+        noms = "|".join(re.escape(nom) for nom in vendeurs)
+        return bool(re.search(
+            rf"\b(?:security\s+incident|cyber\s?attack|ransomware\s+(?:attack|incident)|"
+            rf"breach|intrusion)\s+(?:at|against|affecting|in|involving|on)\s+"
+            rf"(?:the\s+)?(?:{noms})\b(?!['’]s\b)"
+            rf"(?!\s+(?:partners?|providers?|vendors?|customers?|clients?|suppliers?|"
+            rf"third[-\s]?part(?:y|ies))\b)",
+            texte, re.IGNORECASE))
+    return False
+
+
 def collect_rss(session: requests.Session, source: dict, since: datetime,
                 seen: set[str]) -> tuple[list[Article], str | None]:
     """Retourne (articles, erreur_ou_None)."""
@@ -4151,6 +4276,20 @@ def collect_rss(session: requests.Session, source: dict, since: datetime,
             log.info("  skipped (off-topic) [%s]: %s", source["name"], title)
             continue
         short = _short_text(entry)
+        requis_texte = source.get("require_any_texte")
+        if requis_texte and not any(
+                " ".join(str(fragment).split()).casefold() in " ".join(short.split()).casefold()
+                for fragment in requis_texte):
+            skipped += 1
+            log.info("  skipped (hors texte) [%s]: %s", source["name"], title)
+            continue
+        incident_officiel = _est_divulgation_incident_officielle(
+            source["name"], title, short)
+        if ALERT_MODE and source["name"] in OFFICIAL_INCIDENT_SOURCES and not incident_officiel:
+            skipped += 1
+            log.info("  skipped (pas une divulgation d'incident) [%s]: %s",
+                     source["name"], title)
+            continue
         countries = detect_countries(short)
         # Une source nationale est rattachée à son pays même si le texte ne le nomme pas.
         home = source.get("country")
@@ -4198,6 +4337,7 @@ def collect_rss(session: requests.Session, source: dict, since: datetime,
                 actors=acteurs_trouves,
                 signaux_texte=signaux,
                 detail=(f"{source['name']} claim — unverified." if non_verifiee else ""),
+                incident_officiel=incident_officiel,
             )
         )
     # Les plus dangereux d'abord : si le plafond par source est atteint, on garde l'essentiel
@@ -8872,17 +9012,28 @@ def group_articles(results) -> tuple[dict[str, list[Article]], list[str]]:
     # dans la table des API ; sans ce tri stable, il devenait le représentant du CVE puis
     # son groupe était écarté des alertes, faisant perdre aussi l'article NVD plus fort.
     ordonnes = [a for articles, _ in results for a in articles]
-    ordonnes.sort(key=lambda a: a.source in SOURCES_SANS_ALERTE_SEULE)
+    # En mode alerte, une divulgation officielle d'incident passe avant les autres copies
+    # d'un même lien : sinon l'API Ransomware.live, collectée en premier, garde le lien et
+    # l'alerte cite une source tierce. Le rapport quotidien garde son ordre d'origine.
+    ordonnes.sort(key=lambda a: (a.source in SOURCES_SANS_ALERTE_SEULE,
+                                  ALERT_MODE and not a.incident_officiel))
     groups: dict[str, list[Article]] = {}
     new_links: list[str] = []
     seen_links: set[str] = set()
+    garde_par_lien: dict[str, Article] = {}
     unique: list[Article] = []
     cve_to_article: dict[str, Article] = {}
 
     for a in ordonnes:
         if a.link in seen_links:  # même lien publié par deux sources
+            garde = garde_par_lien.get(a.link)
+            if garde is not None and a.incident_officiel:
+                # Le doublon non officiel peut gagner par son ordre d'arrivée ;
+                # le drapeau officiel ne doit pas disparaître pour autant.
+                garde.incident_officiel = True
             continue
         seen_links.add(a.link)
+        garde_par_lien[a.link] = a
         new_links.append(a.link)
         cves = set(a.cves)
         if cves and cves.issubset(cve_to_article):
@@ -8899,6 +9050,9 @@ def group_articles(results) -> tuple[dict[str, list[Article]], list[str]]:
                     target.tags = f"{target.tags} ⚡".strip()
                     target.score += 3
                     target.severity = severity_badge(target.score)
+                if a.incident_officiel:
+                    # Une fusion par CVE ne doit pas perdre la divulgation officielle.
+                    target.incident_officiel = True
             continue
         for c in cves:
             cve_to_article.setdefault(c, a)
@@ -11236,7 +11390,8 @@ def preselect(groups: dict[str, list[Article]], known: set[str]) -> dict[str, li
         selected = [a for a in items
                     if not already_alerted(a, known)
                     and a.source not in SOURCES_SANS_ALERTE_SEULE
-                    and a.score + (marge_cve if a.cves else 0) >= _alert_floor(a)]
+                    and (a.incident_officiel
+                         or a.score + (marge_cve if a.cves else 0) >= _alert_floor(a))]
         if selected:
             kept[source] = selected
     return kept
@@ -11245,9 +11400,13 @@ def preselect(groups: dict[str, list[Article]], known: set[str]) -> dict[str, li
 def choose_alerts(groups: dict[str, list[Article]], known: set[str]) -> list[Article]:
     """Articles majeurs (score >= seuil) pas encore signalés, du plus grave au moins grave."""
     selected = [a for items in groups.values() for a in items
-                if a.score >= _alert_floor(a) and not already_alerted(a, known)
+                if (a.incident_officiel or a.score >= _alert_floor(a))
+                and not already_alerted(a, known)
                 and a.source not in SOURCES_SANS_ALERTE_SEULE]
-    selected.sort(key=lambda a: (a.score, a.volume, a.date), reverse=True)
+    # Les divulgations officielles d'incident sont classes en tete : leur score ordinaire
+    # reste bas (poids de source) et serait coupe par la troncature ALERT_MAX.
+    selected.sort(key=lambda a: (a.incident_officiel, a.score, a.volume, a.date),
+                  reverse=True)
     return selected
 
 

@@ -27,9 +27,9 @@ the re-enable does not replay a backlog. FrenchBreaches keeps its main official 
 official fallback on the same domain (`https://frenchbreaches.com/blog/feed.xml`), because
 Cloudflare still challenged that other site intermittently on 21–22 December.
 
-The catalogue holds **206 sources** (189 RSS feeds and 17 API collectors). A fully configured
-run attempts **204** of them (187 RSS feeds and 17 API collectors); with the optional VulDB
-RSS monitor left off it is 203. Without `RANSOMWARE_API_KEY` the PRO TAXII
+The catalogue holds **208 sources** (191 RSS feeds and 17 API collectors). A fully configured
+run attempts **206** of them (189 RSS feeds and 17 API collectors); with the optional VulDB
+RSS monitor left off it is 205. Without `RANSOMWARE_API_KEY` the PRO TAXII
 collector is idle; without `VULNCHECK_API_KEY` the VulnCheck collector is idle; without
 `ABUSECH_AUTH_KEY` the MalwareBazaar collector is idle; without `OTX_API_KEY` the AlienVault
 OTX collector is idle; without the optional `VULDB_RSS_ENABLED` switch the VulDB collector is idle. None is attempted or counted in the report denominator. Historical rows and weights are kept.
@@ -359,6 +359,48 @@ advisories carry no CVE and drop out of the 100 most recent as soon as a CVE wav
 malicious-package coverage was best-effort. A failure of that second query does not lose the
 first — the source stays green, and the warning goes to the log.
 
+## Official incident disclosures (29 December 2026)
+
+The alert mode now also reads five official security feeds — **Google Security Blog**,
+**Microsoft Security**, **AWS Security Blog**, **Apple Security Research** and **OpenAI
+News** (`https://openai.com/news/rss.xml`, added to the catalogue for this channel; the
+feed also remains available to the daily report with the relevance filter and a 20-item
+cap) — plus the official SEC EDGAR **Form 8-K Item 1.05** feed
+(`https://www.sec.gov/cgi-bin/browse-edgar?company=&CIK=&type=8-K&owner=include&count=100&action=getcurrent&output=atom`).
+The EDGAR feed is filtered in the engine by a keyword list applied to the entry title and summary
+(`item 1.05`, `items 1.05`, `material cybersecurity incident`) after normalising
+whitespace, so a line break or a double space between `Item` and `1.05` does not lose the
+filing; negated "no material cybersecurity incident" lines are ignored. EDGAR is a regulator
+feed, not a vendor blog: every retained filing is treated as an incident disclosure,
+whichever issuer filed it. The `getcurrent` endpoint itself does not filter on the
+item; that filtering is ours. For the five vendor blogs, alert mode keeps only items whose title
+or summary announces a confirmed incident (unauthorised access/exfiltration, breach,
+security incident, cyberattack, ransomware attack, compromise, stolen code/data,
+intrusion). Titles that read as advice or training (how to, best practices, prevention,
+guidance, playbook, tips) are excluded. Those items carry the `incident_officiel` flag and are selected for an alert
+even below the ordinary score floor; the other posts from these feeds remain
+daily-report material only. In alert mode, official incident disclosures sort ahead of
+other alerts so the `ALERT_MAX` truncation cannot drop them, and the official copy is the
+one kept when several sources share a link; the daily report keeps its own link order.
+This is what captures the Google disclosure of 29 December
+2026 about Gemini 4 Hydrogen/Carbon, which the ordinary alert path could not see (Google
+Security Blog is a blog, not a CERT feed) and whose score otherwise stayed below the alert
+threshold.
+
+The detection remains keyword-based: unusual phrasings can be missed, and a neutral-looking
+post that mentions an incident term can still be retained. It is deliberately
+recall-oriented for the official sources; missed or extra items remain in the daily report
+as ordinary articles.
+
+**Anthropic** publishes no official RSS feed at the addresses checked (`/news/rss.xml`,
+`/news/feed`, `/rss.xml` all return 404); only third-party re-publications exist, and
+those are not treated as an official source.
+
+The SEC endpoints answered HTTP 403 to the evaluation host even with an identifying
+User-Agent. No bypass was attempted. The official `getcurrent` Atom source is declared
+and covered by an offline fixture; its live response could not be verified here, so a
+source error in the log would be visible rather than hidden if the same block applies.
+
 ## Verified, integration pending
 
 Nothing at present.
@@ -499,8 +541,8 @@ not a source for a daily brief, and it would mean sending the user's dependency 
 third party. Left out, but worth remembering if the stack ever accepts a lockfile.
 
 What both do well is deduplicate per vulnerability and merge severity data. That is precisely
-what the engine already does across its 206 catalogued sources (189 RSS feeds and 17 API
-collectors, at most 204 attempted), with the country provenance kept.
+what the engine already does across its 208 catalogued sources (191 RSS feeds and 17 API
+collectors, at most 206 attempted), with the country provenance kept.
 
 **[CVEProject/cvelistV5](https://github.com/CVEProject/cvelistV5) <!-- statut: accepte -->: the official CVE List.**
 3 324 stars, pushed every few minutes, and the registry every other source derives from. It
@@ -569,7 +611,7 @@ when no RSS icon is displayed.
 ## The eight feed lists examined on 11 December 2026
 
 Two thousand eight hundred and seventy-one feeds were probed across eight curated lists; **67 were
-kept** (they took the count from 131 to 198 at the time; it is now 204 attempted with the secondary claims sources, MalwareBazaar, OTX and VulDB included). A list is a starting point, not a source:
+kept** (they took the count from 131 to 198 at the time; it is now 206 attempted with the secondary claims sources, MalwareBazaar, OTX and VulDB included). A list is a starting point, not a source:
 each candidate was checked for life, language, publisher and duplication before anything entered
 the code.
 
