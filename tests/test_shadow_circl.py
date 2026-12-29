@@ -97,6 +97,33 @@ def test_les_exploitations_confirmees_comptent_dans_l_egalite():
     sans = veille.CirclStats()
     avec.exploitation_confirmee.add("CVE-2026-10")
     assert avec != sans
+    assert avec != {}
     identique = veille.CirclStats()
     assert identique == sans
     assert sans == {}
+
+
+def test_la_comparaison_mixte_est_symetrique():
+    avec = veille.CirclStats()
+    avec.exploitation_confirmee.add("CVE-2026-10")
+    assert {} != avec
+
+
+def test_le_contenu_du_mapping_compte_dans_l_egalite():
+    premier = veille.CirclStats()
+    second = veille.CirclStats()
+    premier["CVE-2026-20"] = (1, 0, "2026-12-20")
+    assert premier != second
+    copie = veille.CirclStats()
+    copie["CVE-2026-20"] = (1, 0, "2026-12-20")
+    assert premier == copie
+
+
+def test_deux_circlstats_de_meme_etat_sont_egaux():
+    premier = veille.CirclStats()
+    second = veille.CirclStats()
+    premier["CVE-2026-20"] = (1, 0, "2026-12-20")
+    second["CVE-2026-20"] = (1, 0, "2026-12-20")
+    premier.exploitation_confirmee.add("CVE-2026-20")
+    second.exploitation_confirmee.add("CVE-2026-20")
+    assert premier == second

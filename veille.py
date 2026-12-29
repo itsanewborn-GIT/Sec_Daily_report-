@@ -6624,7 +6624,9 @@ class CirclStats(dict):
                 dict.__eq__(self, autre)
                 and self.exploitation_confirmee == autre.exploitation_confirmee
             )
-        return dict.__eq__(self, autre)
+        if isinstance(autre, dict):
+            return not self.exploitation_confirmee and dict.__eq__(self, autre)
+        return NotImplemented
 
     def __ne__(self, autre: object) -> bool:
         return not self == autre
