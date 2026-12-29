@@ -1137,7 +1137,7 @@ def test_l_entete_d_alerte_est_celle_du_modele_x_sans_horodatage():
     """Le modèle de l'utilisateur : bandeau anglais, pas d'heure ni de séparateur cadratin."""
     entete = veille.message_alerte([_article_score()]).splitlines()[0]
 
-    assert entete == "🚨 New Cybersecurity alerts"
+    assert entete == "🚨 New #Cybersecurity alerts"
     assert "—" not in entete
     assert not re.search(r"\b\d{2}/\d{2}\b", entete)
 

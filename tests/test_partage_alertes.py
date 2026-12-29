@@ -44,8 +44,9 @@ def test_le_payload_d_alerte_est_borne_et_pointe_la_page_du_jour():
             ("x", veille._partage_poids_x, veille.PARTAGE_LIMITE_X),
             ("bluesky", veille._partage_longueur_bluesky, veille.PARTAGE_LIMITE_BLUESKY)):
         bloc = partage["textes"][reseau]
-        assert bloc["texte"].startswith("Cyber alert: CVE-2026-1234")
-        assert "(+1)" in bloc["texte"]
+        assert bloc["texte"].startswith(
+            veille.ENTETE_ALERTES + "\n- CVE-2026-1234: Exemple, critique")
+        assert "- CVE-2026-1234: Deuxième, alerte" in bloc["texte"]
         assert f"Details: {url_page}" in bloc["texte"]
         assert re.findall(r"https?://[^\s]+", bloc["texte"]) == [url_page]
         assert "Code:" not in bloc["texte"]
@@ -115,7 +116,7 @@ def test_l_alerte_orca_a_le_meme_pied_dans_ses_deux_formats():
     assert "<script>x</script>" not in html
 
 
-def test_un_titre_trop_long_est_tronque_dans_les_limites():
+def test_un_titre_trop_long_est_reduit_au_resume_compact_dans_les_limites():
     article = _article(title="CVE-2026-9999: " + "Alerte très détaillée " * 30)
 
     partage = veille.construire_partage_alerte([article], jour="2026-12-21")
@@ -124,8 +125,10 @@ def test_un_titre_trop_long_est_tronque_dans_les_limites():
             ("x", veille._partage_poids_x, veille.PARTAGE_LIMITE_X),
             ("bluesky", veille._partage_longueur_bluesky, veille.PARTAGE_LIMITE_BLUESKY)):
         bloc = partage["textes"][reseau]
-        assert "…" in bloc["texte"]
-        assert bloc["variante"] == "titre tronque"
+        assert bloc["texte"].startswith(
+            veille.ENTETE_ALERTES + "\n- CVE-2026-1234: Alerte, très, détaillée, CERT-FR")
+        assert "Alerte très détaillée Alerte très détaillée" not in bloc["texte"]
+        assert bloc["variante"] == "complet"
         assert mesure(bloc["texte"]) <= limite
         attendu = _url()
         assert f"Details: {attendu}" in bloc["texte"]
@@ -163,7 +166,8 @@ def test_un_premier_lien_invalide_n_emprunte_pas_le_lien_du_second_article():
 
     assert partage["url"] == _url()
     assert "https://example.test/second" not in partage["textes"]["x"]["texte"]
-    assert partage["textes"]["x"]["texte"].startswith("Cyber alert: Premier article")
+    assert partage["textes"]["x"]["texte"].startswith(
+        veille.ENTETE_ALERTES + "\n- CVE-2026-1234: Premier, article")
 
 
 def test_une_url_injectee_ou_un_saut_de_ligne_est_ignore():

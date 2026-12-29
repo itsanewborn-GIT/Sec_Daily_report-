@@ -36,7 +36,7 @@ def test_telegram_recoit_son_texte_les_autres_le_compact(monkeypatch):
               (2, {"type": "discord", "url": "https://discord.com/api/webhooks/y"}),
               (3, {"type": "telegram", "token": "JETON", "chat": "42"})]
     detail = veille.messages_alerte_telegram([_article()])
-    assert veille.poster_alertes("🚨 New Cybersecurity alerts\ncompact", cibles=cibles,
+    assert veille.poster_alertes("🚨 New #Cybersecurity alerts\ncompact", cibles=cibles,
                                  textes_telegram=detail) == 3
     par_url = dict(envois)
     assert par_url["https://hooks.slack.com/x"]["text"].endswith("compact")

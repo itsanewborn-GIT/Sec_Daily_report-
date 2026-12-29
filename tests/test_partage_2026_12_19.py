@@ -10,21 +10,19 @@ from urllib.parse import parse_qs, quote, urlsplit
 import veille
 
 EXEMPLE_X = "\n".join([
-    "Today: 92 critical alerts / 412. Infra risk:",
+    "🚨 New #Cybersecurity alerts",
     "- Barracuda ESG: actively exploited, logs erasable (CVSS 9.8)",
     "- Mitel MiCollab/MiVoice: actively exploited (CVSS 9.9)",
     "- Langflow: automatable RCE",
     "Details: https://itsanewborn-git.github.io/SecDailyBrief/social/2026-12-19.html",
-    "Code: github.com/itsanewborn-GIT/SecDailyBrief",
 ])
 
 BLUESKY = "\n".join([
-    "Today: 92 critical alerts / 412. Infra risk:",
-    "- Barracuda ESG: actively exploited, logs erasable",
-    "- Mitel MiCollab/MiVoice: actively exploited",
+    "🚨 New #Cybersecurity alerts",
+    "- Barracuda ESG: actively exploited, logs erasable (CVSS 9.8)",
+    "- Mitel MiCollab/MiVoice: actively exploited (CVSS 9.9)",
     "- Langflow: automatable RCE",
     "Details: https://itsanewborn-git.github.io/SecDailyBrief/social/2026-12-19.html",
-    "Code: github.com/itsanewborn-GIT/SecDailyBrief",
 ])
 
 
@@ -99,7 +97,7 @@ def test_le_texte_x_du_19_decembre_est_le_texte_valide_en_anglais():
     partage = _partage()
     x = partage["textes"]["x"]
     assert x["texte"] == EXEMPLE_X
-    assert x["poids"] == 253 and x["limite"] == 280
+    assert x["poids"] == 207 and x["limite"] == 280
     assert x["nb_elements"] == 3 and x["avec_cvss"] is True and x["variante"] == "complet"
 
 
@@ -107,10 +105,10 @@ def test_le_texte_bluesky_du_19_decembre_tient_en_300_caracteres():
     partage = _partage()
     b = partage["textes"]["bluesky"]
     assert b["texte"] == BLUESKY
-    assert b["poids"] == 295 and b["limite"] == 300
+    assert b["poids"] == 253 and b["limite"] == 300
     assert b["poids"] <= b["limite"]
-    assert b["nb_elements"] == 3 and b["avec_cvss"] is False
-    assert b["variante"] == "3/3 éléments, sans CVSS"
+    assert b["nb_elements"] == 3 and b["avec_cvss"] is True
+    assert b["variante"] == "complet"
 
 
 def test_les_trois_retenus_sont_dans_l_ordre_du_post():
@@ -222,8 +220,9 @@ def test_sans_priorite_le_partage_reste_valide():
     partage = veille.construire_partage({"X": []}, max_articles=1000, jour="2026-12-19")
     assert partage["priorites"] == [] and partage["retenus"] == []
     x = partage["textes"]["x"]["texte"]
-    assert x.startswith("Today: 0 critical alerts / 0. Infra risk:")
-    assert x.endswith("Code: github.com/itsanewborn-GIT/SecDailyBrief")
+    assert x.startswith("🚨 New #Cybersecurity alerts")
+    assert x.endswith(
+        "Details: https://itsanewborn-git.github.io/SecDailyBrief/social/2026-12-19.html")
     assert partage["textes"]["x"]["nb_elements"] == 0
     assert "Partager sur" in veille.render_html({"X": []}, [], max_articles=1000)
 

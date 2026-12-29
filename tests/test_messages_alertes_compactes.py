@@ -54,7 +54,7 @@ def test_le_message_chat_groupe_trois_alertes_et_un_seul_lien_court(monkeypatch)
     monkeypatch.setattr(veille, "RACCOURCIR_ALERTES", court)
     texte = veille.message_alerte(premiers, reste=2)
 
-    assert texte.splitlines()[0] == veille.ENTETE_ALERTES == "🚨 New Cybersecurity alerts"
+    assert texte.splitlines()[0] == veille.ENTETE_ALERTES == "🚨 New #Cybersecurity alerts"
     assert sum(1 for ligne in texte.splitlines() if ligne.startswith("- CVE-")) == 3
     assert texte.count("https://") == 1 and "Details: https://is.gd/abcd" in texte
     assert "https://example.test/avis" not in texte
@@ -80,7 +80,7 @@ def test_le_message_chat_reprend_le_gabarit_x_de_la_capture(monkeypatch):
     monkeypatch.setattr(veille, "RACCOURCIR_ALERTES", lambda url: "https://is.gd/aqoQ8h")
 
     assert veille.message_alerte(articles) == (
-        "🚨 New Cybersecurity alerts\n"
+        "🚨 New #Cybersecurity alerts\n"
         "- KEV CVE-2026-136823: known exploited, VulnCheck KEV, score 19\n"
         "- KEV CVE-2026-156441: Quantum, CatDV, known exploited, CISA KEV\n"
         "- KEV CVE-2024-47533: cobblerd, cobbler, known exploited, VulnCheck KEV\n"
