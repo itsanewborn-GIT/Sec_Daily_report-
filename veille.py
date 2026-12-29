@@ -1208,7 +1208,7 @@ RE_FILTER_ROOTS = re.compile(
     r"ransom|ran[cç]on|phishing|hame[cç]on|spyware|trojan|cheval de troie|botnet|backdoor|"
     r"porte d[ée]rob|rootkit|ver informatique|virus|stealer|keylogger|ddos|d[ée]ni de service|"
     r"breach|leak|fuite|violation de donn|vol de donn|attack|attaqu|intrusion|compromis|"
-    r"compromised|s[ée]cur|correctif|espionn|spying|usurpation|arnaque|scam|fraud|spoof|"
+    r"compromised|exfiltrat|s[ée]cur|correctif|espionn|spying|usurpation|arnaque|scam|fraud|spoof|"
     r"credential|identifiant|mot de passe|password|authenti|chiffrement|encrypt|firewall|"
     r"pare-feu|dark ?web|darknet|sabotage|deepfake|rgpd|gdpr|pentest|bug bounty|"
     r"prompt injection|jailbreak|model extraction|guardrail",
@@ -2052,6 +2052,8 @@ RSS_SOURCES = [
     # (le nom de l'éditeur contient « vuln »).
     {"name": "VulnCheck", "url": "https://www.vulncheck.com/feed/blog/atom.xml", "category": INTEL},
     {"name": "Google Security Blog", "url": "https://blog.google/innovation-and-ai/technology/safety-security/rss/", "category": INTEL},
+    {"name": "OpenAI News", "url": "https://openai.com/news/rss.xml", "category": INTEL, "filter": True, "max": 20},
+    {"name": "SEC EDGAR 8-K (Item 1.05)", "url": "https://www.sec.gov/cgi-bin/browse-edgar?company=&CIK=&type=8-K&owner=include&count=100&action=getcurrent&output=atom", "category": INTEL, "require_any_texte": ("1.05", "material cybersecurity incident", "cybersecurity incident"), "max": 10},
     {"name": "VirusTotal Blog", "url": "https://blog.virustotal.com/feeds/posts/default", "category": INTEL},
     # Mandiant a rejoint Google Cloud : mandiant.com redirige, le flux vit chez FeedBurner.
     {"name": "Mandiant (GTIG)", "url": "https://feeds.feedburner.com/threatintelligence/pvexyqv7v0v", "category": INTEL},
@@ -2189,13 +2191,21 @@ RSS_SOURCES = [
 ]
 
 # Le mode alerte parcourait tous les flux : 43 Mo par passage, dont deux tiers pour trois
-# hôtes (elastic.co, MSRC, feedburner). L'alerte n'a pas besoin des blogs — elle regarde les
-# CERT nationaux, donc tout flux portant un pays, plus trois organismes sans pays qui
-# publient des avis techniques. Mesuré : 11,5 Mo par passage au lieu de 43,5.
+# hôtes (elastic.co, MSRC, feedburner). L'alerte regarde les CERT nationaux (tout flux
+# portant un pays), trois organismes sans pays et, depuis le 29 décembre 2026, quelques
+# sources officielles pour leurs seules divulgations d'incident. Les autres blogs restent
+# dehors : ils ne portent pas d'avis.
 ALERT_EXTRA = ("CISA Advisories", "JPCERT/CC", "CERT/CC")
 ALERT_SOURCES = tuple(source for source in RSS_SOURCES
                       if not source.get("disabled")
                       and (source.get("country") or source["name"] in ALERT_EXTRA))
+
+#: Blogs ou flux de securite officiels d'editeurs : en mode alerte, seules leurs
+#: divulgations d'incident confirmees sont retenues (pas les conseils ni les produits).
+OFFICIAL_INCIDENT_SOURCES = frozenset({
+    "Google Security Blog", "Microsoft Security", "AWS Security Blog",
+    "Apple Security Research", "OpenAI News", "SEC EDGAR 8-K (Item 1.05)",
+})
 
 
 def sources_alerte() -> tuple[dict, ...]:
@@ -2204,8 +2214,9 @@ def sources_alerte() -> tuple[dict, ...]:
     La liste restreinte aux CERT ramenait le passage de 43 à 11 Mo, mais elle perdait aussi
     les avis Cisco PSIRT et Microsoft MSRC. Mesuré sur un rapport réel : **aucun** des
     articles citant la stack de l'utilisateur ne venait d'une source d'alerte. Les flux dont
-    le nom contient un mot de la stack rentrent donc dans l'alerte — les blogs restent
-    dehors, ils ne portent pas d'avis — ce qui coûte 3,3 Mo sur 43.
+    le nom contient un mot de la stack rentrent donc dans l'alerte. Les blogs restent
+    dehors, sauf les sources officielles dont seules les divulgations d'incident sont
+    gardées en mode alerte.
     """
     selection = list(ALERT_SOURCES)
     vus = {source["name"] for source in selection}
@@ -2223,6 +2234,11 @@ def sources_alerte() -> tuple[dict, ...]:
             continue
         nom = source["name"].lower()
         if any(mot in nom for mot in mots if len(mot) > 2):
+            selection.append(source)
+            vus.add(source["name"])
+    for source in RSS_SOURCES:
+        if (not source.get("disabled") and source["name"] in OFFICIAL_INCIDENT_SOURCES
+                and source["name"] not in vus):
             selection.append(source)
             vus.add(source["name"])
     return tuple(selection)
@@ -2305,7 +2321,8 @@ SOURCE_WEIGHTS = {
     "Graham Cluley": 2, "Security.nl": 1, "The Register": 2,
     "Infosecurity Magazine": 1,
     "Google Project Zero": 3, "VulnCheck": 2, "Unit 42 (Palo Alto)": 3, "Securelist (Kaspersky)": 2,
-    "Google Security Blog": 2, "VirusTotal Blog": 2,
+    "Google Security Blog": 2, "OpenAI News": 2, "VirusTotal Blog": 2,
+    "SEC EDGAR 8-K (Item 1.05)": 3,
     "Bitdefender Labs": 2, "Qualys": 2,
     "Mandiant (GTIG)": 3,
     "CISA ICS Advisories": 3, "Kubernetes Blog": 2, "Malwarebytes Labs": 2,
@@ -2404,6 +2421,7 @@ class Article:
     corroborated_forts: int = 0                        # dont sources de poids >= 3
     also_covered: list[tuple[str, str]] = field(default_factory=list)  # (source, lien) de la même CVE
     orca: dict = field(default_factory=dict)          # preuve et classement d'une fiche Orca
+    incident_officiel: bool = False                   # divulgation d'incident d'un editeur officiel
     # --- score fantôme (phase 3) : mesures sans effet sur score, severity ou alertes ---
     signaux_texte: dict[str, int] = field(default_factory=dict, repr=False)
     volume: int = 0                                  # cardinalité d'un groupe (départage les scores égaux)
@@ -3997,6 +4015,34 @@ def _entry_date(entry) -> datetime | None:
     return None
 
 
+_RE_INCIDENT_OFFICIEL = re.compile(
+    r"\b(?:"
+    r"unauthori[sz]ed\s+(?:exfiltration|access|disclosure)|"
+    r"exfiltrat(?:ion|ed)|"
+    r"(?:data|security|cyber)\s+breach|"
+    r"security\s+incident|cyber\s+incident|cyber\s?attack|"
+    r"ransomware\s+(?:attack|incident)|"
+    r"compromis(?:e|ed)|"
+    r"stolen\s+(?:code|data|source|model|credentials?)|"
+    r"theft\s+of\s+(?:code|data|source|model)|"
+    r"intrusion|"
+    r"attacker\s+(?:accessed|obtained|stole)|"
+    r"we\s+(?:detected|experienced|identified)\b"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def _est_divulgation_incident_officielle(source: str, titre: str, resume: str) -> bool:
+    """Vrai pour un billet officiel qui annonce un incident subi par son editeur."""
+    if source not in OFFICIAL_INCIDENT_SOURCES:
+        return False
+    if source == "SEC EDGAR 8-K (Item 1.05)":
+        # La source est deja filtree sur l'item 1.05 par require_any_texte.
+        return True
+    return bool(_RE_INCIDENT_OFFICIEL.search(f"{titre} {resume}"))
+
+
 def collect_rss(session: requests.Session, source: dict, since: datetime,
                 seen: set[str]) -> tuple[list[Article], str | None]:
     """Retourne (articles, erreur_ou_None)."""
@@ -4151,6 +4197,19 @@ def collect_rss(session: requests.Session, source: dict, since: datetime,
             log.info("  skipped (off-topic) [%s]: %s", source["name"], title)
             continue
         short = _short_text(entry)
+        requis_texte = source.get("require_any_texte")
+        if requis_texte and not any(
+                str(fragment).casefold() in short.casefold() for fragment in requis_texte):
+            skipped += 1
+            log.info("  skipped (hors texte) [%s]: %s", source["name"], title)
+            continue
+        incident_officiel = _est_divulgation_incident_officielle(
+            source["name"], title, short)
+        if ALERT_MODE and source["name"] in OFFICIAL_INCIDENT_SOURCES and not incident_officiel:
+            skipped += 1
+            log.info("  skipped (pas une divulgation d'incident) [%s]: %s",
+                     source["name"], title)
+            continue
         countries = detect_countries(short)
         # Une source nationale est rattachée à son pays même si le texte ne le nomme pas.
         home = source.get("country")
@@ -4198,6 +4257,7 @@ def collect_rss(session: requests.Session, source: dict, since: datetime,
                 actors=acteurs_trouves,
                 signaux_texte=signaux,
                 detail=(f"{source['name']} claim — unverified." if non_verifiee else ""),
+                incident_officiel=incident_officiel,
             )
         )
     # Les plus dangereux d'abord : si le plafond par source est atteint, on garde l'essentiel
@@ -11236,7 +11296,8 @@ def preselect(groups: dict[str, list[Article]], known: set[str]) -> dict[str, li
         selected = [a for a in items
                     if not already_alerted(a, known)
                     and a.source not in SOURCES_SANS_ALERTE_SEULE
-                    and a.score + (marge_cve if a.cves else 0) >= _alert_floor(a)]
+                    and (a.incident_officiel
+                         or a.score + (marge_cve if a.cves else 0) >= _alert_floor(a))]
         if selected:
             kept[source] = selected
     return kept
@@ -11245,7 +11306,8 @@ def preselect(groups: dict[str, list[Article]], known: set[str]) -> dict[str, li
 def choose_alerts(groups: dict[str, list[Article]], known: set[str]) -> list[Article]:
     """Articles majeurs (score >= seuil) pas encore signalés, du plus grave au moins grave."""
     selected = [a for items in groups.values() for a in items
-                if a.score >= _alert_floor(a) and not already_alerted(a, known)
+                if (a.incident_officiel or a.score >= _alert_floor(a))
+                and not already_alerted(a, known)
                 and a.source not in SOURCES_SANS_ALERTE_SEULE]
     selected.sort(key=lambda a: (a.score, a.volume, a.date), reverse=True)
     return selected
