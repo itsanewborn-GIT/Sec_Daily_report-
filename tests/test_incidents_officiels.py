@@ -61,6 +61,12 @@ def test_une_divulgation_officielle_est_reconnue_et_les_conseils_ne_le_sont_pas(
     assert veille._est_divulgation_incident_officielle(
         "Microsoft Security", "We've detected unauthorized access", "")
     assert veille._est_divulgation_incident_officielle(
+        "Microsoft Security", "We are investigating a ransomware attack", "")
+    assert veille._est_divulgation_incident_officielle(
+        "Microsoft Security", "We've been investigating a serious cyberattack", "")
+    assert veille._est_divulgation_incident_officielle(
+        "Microsoft Security", "We\u2019ve been investigating a serious cyberattack", "")
+    assert veille._est_divulgation_incident_officielle(
         "Microsoft Security", "We are investigating a cyberattack affecting our systems", "")
     assert veille._est_divulgation_incident_officielle(
         "Google Security Blog", "Security incident at Google", "")
@@ -89,6 +95,10 @@ def test_une_divulgation_officielle_est_reconnue_et_les_conseils_ne_le_sont_pas(
         "Google Security Blog", "Security incident at a third-party provider", "")
     assert not veille._est_divulgation_incident_officielle(
         "Google Security Blog", "Security incident at Google's third-party provider", "")
+    assert not veille._est_divulgation_incident_officielle(
+        "Microsoft Security", "Security incident at Microsoft customers", "")
+    assert not veille._est_divulgation_incident_officielle(
+        "Google Security Blog", "Security incident at Google vendors", "")
     assert not veille._est_divulgation_incident_officielle(
         "BleepingComputer", "Unauthorized exfiltration from a testing environment", "")
     assert veille._est_divulgation_incident_officielle(
@@ -119,6 +129,21 @@ def test_une_divulgation_officielle_est_reconnue_et_les_conseils_ne_le_sont_pas(
         "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
         "No material cybersecurity incident was identified. "
         "A material cybersecurity incident later occurred")
+    assert veille._est_divulgation_incident_officielle(
+        "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
+        "No data was exfiltrated, but a material cybersecurity incident occurred")
+    assert veille._est_divulgation_incident_officielle(
+        "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
+        "Although no ransomware was involved, a material cybersecurity incident occurred")
+    assert veille._est_divulgation_incident_officielle(
+        "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
+        "No material cybersecurity incident was identified. A filing under Item 1.05 follows.")
+    assert veille._est_divulgation_incident_officielle(
+        "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
+        "Item 2.02: No material cybersecurity incident. Item 1.05 was filed")
+    assert not veille._est_divulgation_incident_officielle(
+        "SEC EDGAR 8-K (Item 1.05)", "8-K - Current report",
+        "Material cybersecurity incident was not identified")
 
 
 def test_en_mode_alerte_les_sources_officielles_ne_gardent_que_les_incidents(monkeypatch):

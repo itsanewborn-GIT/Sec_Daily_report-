@@ -4034,9 +4034,10 @@ _RE_INCIDENT_OFFICIEL = re.compile(
     r"confirmed)\s+(?:an?\s+)?(?:(?:major|serious|significant|critical|severe|"
     r"recent|possible|potential)\s+)?(?:unauthori[sz]ed|security\s+incident|"
     r"cyber\s?attack|intrusion|breach|exfiltration)|"
-    r"we\s+(?:are\s+|have\s+been\s+)?investigating\s+(?:an?\s+)?"
+    r"(?:we\s+(?:are\s+|have\s+been\s+)?|we['’]ve\s+(?:been\s+)?)investigating\s+(?:an?\s+)?"
     r"(?:(?:major|serious|significant|critical|severe|recent|possible|potential)\s+)?"
-    r"(?:security\s+incident|cyber\s?attack|intrusion|breach|exfiltration)|"
+    r"(?:unauthori[sz]ed|security\s+incident|cyber\s?attack|ransomware|intrusion|"
+    r"breach|exfiltration)|"
     r"stolen\s+(?:code|data|source|model|credentials?)|"
     r"theft\s+of\s+(?:code|data|source|model)|"
     r"attacker\s+(?:accessed|obtained|stole)"
@@ -4071,24 +4072,37 @@ def _est_divulgation_incident_officielle(source: str, titre: str, resume: str) -
         return False
     if source == "SEC EDGAR 8-K (Item 1.05)":
         texte = " ".join(f"{titre} {resume}".split())
+        bornes = [borne.end() for borne in re.finditer(r"[.!?;](?!\d)", texte)]
+
+        def borne(trouve: re.Match) -> tuple[int, int]:
+            debut = max([b for b in bornes if b <= trouve.start()], default=0)
+            fin = min([b for b in bornes if b > trouve.start()], default=len(texte))
+            return debut, fin
 
         def nie(trouve: re.Match) -> bool:
-            prefixe = texte[:trouve.start()]
-            bornes = [borne.end() for borne in re.finditer(r"[.!?;](?!\d)", prefixe)]
-            debut = bornes[-1] if bornes else 0
-            fenetre = prefixe[max(debut, len(prefixe) - 120):]
-            return bool(re.search(r"\b(?:no|not|non|without|never)", fenetre, re.IGNORECASE))
+            debut, fin = borne(trouve)
+            avant = texte[max(debut, trouve.start() - 25):trouve.start()]
+            apres = texte[trouve.end():min(fin, trouve.end() + 30)]
+            if re.search(r"\b(?:no|not|non|without|never)", avant, re.IGNORECASE):
+                return True
+            return bool(re.search(
+                r"\bnot\s+(?:identified|reported|confirmed|detected|occurred|occur|"
+                r"material|filed|present|applicable)\b",
+                apres, re.IGNORECASE))
 
         incidents = list(re.finditer(
             r"\bmaterial cybersecurity incident\b", texte, re.IGNORECASE))
-        if incidents:
-            for trouve in incidents:
-                if not nie(trouve):
-                    return True
-            return False
-        for trouve in re.finditer(r"\bitems?\s+1\.05\b", texte, re.IGNORECASE):
+        for trouve in incidents:
             if not nie(trouve):
                 return True
+        for trouve in re.finditer(r"\bitems?\s+1\.05\b", texte, re.IGNORECASE):
+            debut, fin = borne(trouve)
+            if nie(trouve):
+                continue
+            if any(debut <= incident.start() < fin and nie(incident)
+                   for incident in incidents):
+                continue
+            return True
         return False
     if _RE_CONSEIL_INCIDENT.search(titre):
         return False
@@ -4102,8 +4116,8 @@ def _est_divulgation_incident_officielle(source: str, titre: str, resume: str) -
             rf"\b(?:security\s+incident|cyber\s?attack|ransomware\s+(?:attack|incident)|"
             rf"breach|intrusion)\s+(?:at|against|affecting|in|involving|on)\s+"
             rf"(?:the\s+)?(?:{noms})\b(?!['’]s\b)"
-            rf"(?!\s+(?:partner|provider|vendor|customer|client|supplier|"
-            rf"third[-\s]?party)\b)",
+            rf"(?!\s+(?:partners?|providers?|vendors?|customers?|clients?|suppliers?|"
+            rf"third[-\s]?part(?:y|ies))\b)",
             texte, re.IGNORECASE))
     return False
 
