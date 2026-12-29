@@ -81,6 +81,20 @@ jobs:
       # GitHub scanne les motifs génériques (clés privées, chaînes de connexion) sur les
       # seuls dépôts d'organisation sous Secret Protection ; celui-ci appartient à un
       # compte personnel. gitleaks couvre le même terrain, et bloque avant le merge.
+      # Premier push d'un dépôt neuf : l'action prend le premier commit poussé comme
+      # base et calcule « <racine>^ », parent inexistant. On fournit une base factice
+      # dont le parent est vide et n'appartient pas à main : l'intervalle balayé va de
+      # ce parent jusqu'à HEAD et couvre donc tout l'historique.
+      - name: Base gitleaks du premier push
+        if: github.event_name == 'push' && github.event.before == '0000000000000000000000000000000000000000'
+        shell: bash
+        run: |
+          set -euo pipefail
+          vide="$(git hash-object -t tree /dev/null)"
+          parent="$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$vide" -m 'base gitleaks vide 1')"
+          base="$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$vide" -p "$parent" -m 'base gitleaks vide 2')"
+          echo "BASE_REF=$base" >> "$GITHUB_ENV"
+
       - name: Secrets (gitleaks)
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e  # v3.0.0
         env:
