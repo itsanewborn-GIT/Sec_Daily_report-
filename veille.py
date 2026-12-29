@@ -3440,6 +3440,7 @@ class _AdaptateurHTTPMesure(HTTPAdapter):
                 "etag": 0, "last_modified": 0, "octets_annonces": 0,
                 "duree_ms": 0, "concurrence_max": 0}
         debut = time.perf_counter()
+        illisible = False
         with _HTTP_METRIQUES_LOCK:
             _HTTP_ACTIFS[hote] = _HTTP_ACTIFS.get(hote, 0) + 1
             entree = _HTTP_METRIQUES.setdefault(hote, dict(vide))
@@ -3482,9 +3483,11 @@ class _AdaptateurHTTPMesure(HTTPAdapter):
                 try:
                     cible["octets_annonces"] += max(0, int(entetes.get("Content-Length") or 0))
                 except (TypeError, ValueError):
-                    pass
+                    illisible = True
             compter(code)
             _HTTP_ACTIFS[hote] = max(0, _HTTP_ACTIFS.get(hote, 1) - 1)
+        if illisible:
+            log.debug("Metriques HTTP : Content-Length illisible ignore")
         return reponse
 
 
@@ -6485,8 +6488,8 @@ def fetch_cvelistv5_delta(session: requests.Session) -> dict[str, str]:
         ancien = json.loads(cache.read_text(encoding="utf-8"))
         if ancien.get("tag") == tag and isinstance(ancien.get("records"), dict):
             return {str(k): str(v) for k, v in ancien["records"].items() if isinstance(v, str)}
-    except (OSError, ValueError, TypeError, AttributeError):
-        pass
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        log.debug("CVEListV5 : cache illisible, delta recalcule (%s)", type(exc).__name__)
     actifs = [a for a in release.get("assets") or [] if isinstance(a, dict)]
     delta = next((a for a in actifs if re.fullmatch(
         r"\d{4}-\d{2}-\d{2}_delta_CVEs_at_\d{4}Z\.zip", str(a.get("name") or ""))), None)
@@ -6613,6 +6616,18 @@ class CirclStats(dict):
     def __init__(self) -> None:
         super().__init__()
         self.exploitation_confirmee: set[str] = set()
+
+    def __eq__(self, autre: object) -> bool:
+        """Deux CirclStats comparent aussi les CVE d'exploitation confirmees."""
+        if isinstance(autre, CirclStats):
+            return (
+                dict.__eq__(self, autre)
+                and self.exploitation_confirmee == autre.exploitation_confirmee
+            )
+        return dict.__eq__(self, autre)
+
+    def __ne__(self, autre: object) -> bool:
+        return not self == autre
 
 
 def _circl_operateur(source_key: str) -> bool:

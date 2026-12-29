@@ -2,6 +2,7 @@
 import hashlib
 import io
 import json
+import logging
 import struct
 import tracemalloc
 import zipfile
@@ -134,3 +135,15 @@ def test_cvelistv5_refuse_une_compression_zip_non_bornee(monkeypatch, tmp_path):
 
         with pytest.raises(ValueError, match="compression"):
             veille.fetch_cvelistv5_delta(object())
+
+
+def test_cvelistv5_cache_illisible_est_journalise_et_recalcule(monkeypatch, tmp_path, caplog):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / veille.CVE_LIST_V5_CACHE_FILE).write_text("{", encoding="utf-8")
+    monkeypatch.setattr(veille, "_get_publique", lambda *a, **k: _ReponseVide())
+    monkeypatch.setattr(veille, "_json_borne", lambda reponse: {
+        "tag_name": "cve_2026-12-25_1400Z", "assets": []})
+    with caplog.at_level(logging.DEBUG, logger="noursecbot"):
+        with pytest.raises(ValueError, match="delta absent"):
+            veille.fetch_cvelistv5_delta(object())
+    assert "cache illisible" in caplog.text

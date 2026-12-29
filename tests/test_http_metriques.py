@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 
 import requests
 
@@ -37,6 +38,24 @@ def test_adaptateur_mesure_par_hote_sans_url_ni_secret(tmp_path, monkeypatch):
     detail = next(iter(endpoints.values()))
     assert detail["hote"] == "exemple.test" and detail["requetes"] == 1
     assert veille.historique_metriques_http()[0]["hotes"]["exemple.test"]["requetes"] == 1
+
+
+def test_un_content_length_illisible_est_ignore_et_journalise(tmp_path, monkeypatch, caplog):
+    monkeypatch.chdir(tmp_path)
+    veille._evenement_debut("daily")
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send",
+                        lambda self, request, **kwargs: _Reponse(
+                            200, {"Content-Length": "illisible"}))
+    session = veille.create_session()
+    requete = requests.Request("GET", "https://exemple.test/chemin").prepare()
+    with caplog.at_level(logging.DEBUG, logger="noursecbot"):
+        reponse = session.get_adapter(requete.url).send(requete, stream=True)
+    assert reponse.status_code == 200
+    veille._enregistrer_metriques_http()
+    donnees = json.loads((tmp_path / veille.HTTP_METRICS_FILE).read_text(encoding="utf-8"))
+    hote = donnees["passages"][0]["hotes"]["exemple.test"]
+    assert hote["requetes"] == 1 and hote["octets_annonces"] == 0
+    assert "Content-Length illisible" in caplog.text
 
 
 def test_une_erreur_reseau_est_comptee_sans_la_requete(tmp_path, monkeypatch):

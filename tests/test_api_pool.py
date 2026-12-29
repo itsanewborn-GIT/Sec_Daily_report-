@@ -25,7 +25,7 @@ def test_le_pool_api_parallelise_avec_une_session_par_fil_et_garde_l_ordre(monke
         ("Source A", collecteur("Source A")),
         ("Source B", collecteur("Source B")),
     ))
-    monkeypatch.setattr(veille, "thread_session", lambda: object())
+    monkeypatch.setattr(veille, "thread_session", object)
     session_appelant = object()
 
     resultats = veille.collecter_apis(session_appelant, datetime.now(timezone.utc), set())
@@ -62,7 +62,7 @@ def test_le_pool_serialise_ipv4_only_sans_faire_echouer_les_collecteurs(monkeypa
         ("Ransomware.live (PRO TAXII)", collecteur("Ransomware.live (PRO TAXII)")),
         ("RansomLook", collecteur("RansomLook")),
     ))
-    monkeypatch.setattr(veille, "thread_session", lambda: object())
+    monkeypatch.setattr(veille, "thread_session", object)
     monkeypatch.setattr(veille, "RANSOMWARE_API_KEY", "cle-de-test")
 
     resultats: list[object] = []

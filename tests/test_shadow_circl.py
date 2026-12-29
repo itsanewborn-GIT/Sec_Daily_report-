@@ -90,3 +90,12 @@ def test_un_billet_social_ne_confirme_pas_mais_un_poc_donne_le_niveau_poc():
     veille.enrich_with_circl({"g": [poc]}, {"CVE-2026-20": (0, 1, "2026-12-20")})
     assert poc.circl_poc is True and poc.score == 5
     assert veille.evaluer_score_fantome(poc)[1]["exploitation"] == 2
+
+
+def test_les_exploitations_confirmees_comptent_dans_l_egalite():
+    avec = veille.CirclStats()
+    sans = veille.CirclStats()
+    assert avec == sans
+    avec.exploitation_confirmee.add("CVE-2026-10")
+    assert avec != sans
+    assert sans == {}
