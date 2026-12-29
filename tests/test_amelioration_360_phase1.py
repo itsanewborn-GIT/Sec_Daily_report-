@@ -77,8 +77,10 @@ def test_le_mail_html_ne_charge_que_les_logos_de_partage_distants():
     sources = re.findall(r'<img\b[^>]*\bsrc="([^"]+)"', html, re.IGNORECASE)
     assert sources == [
         f"{veille.PARTAGE_LOGO_BASE}{cle}.png"
-        for cle in ("x", "bluesky", "telegram", "discord")
+        for cle in ("x", "bluesky", "telegram")
     ]
+    assert "discord.png" not in html
+    assert 'title="Partager sur Discord"' in html and ">Discord</a>" in html
     assert 'href="https://x.com/intent/tweet?text=' in html
     assert 'href="https://bsky.app/intent/compose?text=' in html
     assert 'href="https://t.me/share/url?url=' in html

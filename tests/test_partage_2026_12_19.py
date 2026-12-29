@@ -173,17 +173,20 @@ def test_le_logo_discord_ouvre_le_client_web_sans_pretendre_a_un_intent():
     assert veille.liens_partage(partage)["discord"] == "https://discord.com/app"
 
 
-def test_le_mail_html_porte_partager_sur_avec_les_logos_et_les_liens_d_intention():
+def test_le_mail_html_porte_partager_sur_avec_trois_logos_et_discord_en_texte():
     partage = _partage()
     html = veille.render_html(_groupe_complet(), [], max_articles=1000, partage=partage)
     assert "Partager sur" in html
-    noms = {"x": "X", "bluesky": "Bluesky", "telegram": "Telegram", "discord": "Discord"}
-    for cle in ("x", "bluesky", "telegram", "discord"):
+    noms = {"x": "X", "bluesky": "Bluesky", "telegram": "Telegram"}
+    for cle in ("x", "bluesky", "telegram"):
         assert f'src="{veille.PARTAGE_LOGO_BASE}{cle}.png"' in html
         assert f'alt="{noms[cle]}"' in html
         assert f'title="Partager sur {noms[cle]}"' in html
-    assert html.count("<img ") == 4
-    assert html.count('width="20" height="20"') == 4
+    assert html.count("<img ") == 3
+    assert html.count('width="20" height="20"') == 3
+    assert "discord.png" not in html
+    assert 'title="Partager sur Discord"' in html and ">Discord</a>" in html
+    assert 'style="text-decoration:none;color:#555;font-weight:600;margin:0 2px">Discord</a>' in html
     assert html.index("Partager sur") < html.index("Generated automatically by SecDailyBrief")
     liens = veille.liens_partage(partage)
     # le lien d'intention X est bien dans le HTML, échappé comme attribut
