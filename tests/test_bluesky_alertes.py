@@ -107,6 +107,28 @@ def test_la_cible_bluesky_exige_identifiant_et_mot_de_passe():
         {"type": "bluesky", "identifier": "@x.bsky.social", "password": ""})
     assert not veille._cible_utilisable(
         {"type": "bluesky", "identifier": "pas un identifiant", "password": "x"})
+    assert veille._cible_utilisable(
+        {"type": "bluesky", "identifier": "@compte.example", "password": " abcd "})
+    assert not veille._cible_utilisable(
+        {"type": "bluesky", "identifier": "@compte.example", "password": "ab cd"})
+
+
+def test_le_mot_de_passe_bluesky_est_normalise_comme_dans_l_application(monkeypatch):
+    appels = _faux(monkeypatch)
+    veille._poster_bluesky_detail("@compte.example", " abcd ", "texte")
+    assert appels[0][2]["json"]["password"] == "abcd"
+    assert appels[0][2]["json"]["identifier"] == "compte.example"
+
+
+def test_le_compteur_bluesky_est_conservateur_pour_les_graphemes_etendus():
+    assert veille._partage_longueur_bluesky("👨‍👩‍👧‍👦") >= 2
+    assert veille._partage_longueur_bluesky("🇫🇷") == 2
+    assert veille._partage_longueur_bluesky("éàçù") == 4
+
+
+def test_un_gabarit_minimal_trop_long_rend_none_sans_lever():
+    assert veille._message_alerte_bluesky_borne(
+        "H" * 400, [], 0, "https://is.gd/test") is None
 
 
 def test_une_alerte_bluesky_publie_le_texte_borne_et_n_expose_pas_le_secret(
