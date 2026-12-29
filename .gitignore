@@ -1,0 +1,37 @@
+# État du bot : géré sur la branche « data » par les scripts, jamais dans main.
+seen.json
+vuldb_seen.json
+stats.db
+stats.db.bak-*
+kev_cache.json
+ssvc_cache.json
+alertes_envoyees.json
+alertes_en_attente.json
+alertes_publiees.json
+metasploit_cache.json
+# Marqueur de secours de la garde anti-doublon, ecrit quand la base est indisponible.
+derniere_veille.json
+# Partage du jour, ecrit a la racine par un run complet et lu par SecDailyBrief-social.
+partage.json
+dernier_run.json
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Divers locaux (ne jamais commiter)
+.env
+.env.*
+*.bundle
+
+# Scripts de session (analyse, publication, accès au jeton) : locaux, jamais dans main.
+.tmp/
+
+# Sorties d'un run local depuis le depot (en production, le dossier de donnees les recoit).
+rapport.html
+rapport.txt
+preview.html
+preview.txt
+
+# Verrou mono-instance du moteur (cree a cote des etats).
+.moteur.verrou

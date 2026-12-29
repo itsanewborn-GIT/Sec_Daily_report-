@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>NÚKIB – Portál</title>
+    <link>https://portal.nukib.gov.cz/</link>
+    <description>Offline fixture modelled on the mixed NÚKIB portal feed.</description>
+    <item>
+      <title>Bezpečnostní varování: kritická zranitelnost v produktech Cisco</title>
+      <link>https://portal.nukib.gov.cz/varovani-cisco</link>
+      <guid>https://portal.nukib.gov.cz/varovani-cisco</guid>
+      <pubDate>Mon, 21 Dec 2026 09:45:00 +0000</pubDate>
+      <description>Varování před zranitelností typu RCE s doporučením aktualizovat.</description>
+    </item>
+    <item>
+      <title>Analýza hrozby: ransomware a útoky na české organizace</title>
+      <link>https://portal.nukib.gov.cz/analyza-ransomware</link>
+      <guid>https://portal.nukib.gov.cz/analyza-ransomware</guid>
+      <pubDate>Fri, 18 Dec 2026 11:30:00 +0000</pubDate>
+      <description>Analytický text o kampani, ukázkách kódu a způsobu šíření.</description>
+    </item>
+    <item>
+      <title>Aktuality: konference o kybernetické bezpečnosti</title>
+      <link>https://portal.nukib.gov.cz/aktualita-konference</link>
+      <guid>https://portal.nukib.gov.cz/aktualita-konference</guid>
+      <pubDate>Thu, 17 Dec 2026 08:00:00 +0000</pubDate>
+      <description>Pozvánka na akci; žádná informace o zranitelnosti ani incidentu.</description>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "denylist": [
+    ".env",
+    ".env.*",
+    "**/.env",
+    "**/.env.*",
+    "config.json",
+    "**/secrets/**",
+    "**/credentials/**",
+    "**/*.pem",
+    "**/*.key",
+    "**/*.p12",
+    "**/*.pfx",
+    "**/*_secret",
+    "**/*_secret.*",
+    "**/*_key",
+    "**/*_key.*",
+    "seen.json",
+    "stats.db",
+    "stats.db-*",
+    "kev_cache.json",
+    "ssvc_cache.json",
+    "alertes_envoyees.json",
+    "metasploit_cache.json",
+    "vuldb_seen.json",
+    "derniere_veille.json",
+    "partage.json"
+  ],
+  "reviewRequired": [
+    "veille.py",
+    ".github/workflows/**",
+    "scripts/etat_*.sh",
+    "tools/garde_fous.py",
+    "garde-fous.json",
+    "tests/test_garde_fous.py"
+  ],
+  "maxFiles": 20,
+  "autoMergeAllowlist": []
+}

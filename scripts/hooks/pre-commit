@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Controle avant commit : secrets avec gitleaks, puis politique de chemins.
+#
+# A activer une fois par clone, depuis la racine :
+#   git config core.hooksPath scripts/hooks
+#
+# gitleaks absent est signale sans bloquer (la CI refait le scan). La politique de
+# chemins, elle, bloque les secrets et les lots trop larges ; un chemin sensible
+# seulement signale demande une revue humaine sans bloquer.
+# Contournement exceptionnel, apres accord humain explicite : git commit --no-verify.
+set -uo pipefail
+
+RACINE="$(git rev-parse --show-toplevel)" || exit 1
+statut=0
+
+if command -v gitleaks >/dev/null 2>&1; then
+  if gitleaks git --help >/dev/null 2>&1; then
+    gitleaks git --pre-commit --staged --redact --no-banner || statut=$?
+  else
+    # Ancienne interface, pour un gitleaks anterieur a la 8.19.
+    gitleaks protect --staged --redact --no-banner || statut=$?
+  fi
+else
+  echo "gitleaks absent : controle des secrets local ignore (la CI le refait)." >&2
+fi
+
+if [ -x "$RACINE/.venv/Scripts/python.exe" ]; then
+  PYTHON="$RACINE/.venv/Scripts/python.exe"
+elif [ -x "$RACINE/.venv-linux/bin/python" ]; then
+  PYTHON="$RACINE/.venv-linux/bin/python"
+elif [ -x "$RACINE/../SecDailyBrief/.venv/Scripts/python.exe" ]; then
+  PYTHON="$RACINE/../SecDailyBrief/.venv/Scripts/python.exe"
+elif [ -x "$RACINE/../SecDailyBrief/.venv-linux/bin/python" ]; then
+  PYTHON="$RACINE/../SecDailyBrief/.venv-linux/bin/python"
+elif command -v python3 >/dev/null 2>&1; then
+  PYTHON=python3
+elif command -v python >/dev/null 2>&1; then
+  PYTHON=python
+else
+  echo "Python absent : politique de chemins non executee (verifier avant de pousser)." >&2
+  exit "$statut"
+fi
+
+"$PYTHON" "$RACINE/tools/garde_fous.py" chemins --action commit --staged --depot "$RACINE" || statut=$?
+exit "$statut"

@@ -1,0 +1,53 @@
+name: CodeQL
+
+# Analyse statique du moteur, à chaque poussée sur main, sur chaque PR, et une fois par semaine.
+#
+# Distinct de « Vérifier » : celui-ci exécute la suite de tests, celui-là lit le code sans
+# l'exécuter. Les deux sont nécessaires : un test prouve ce qu'on a pensé à tester.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "27 3 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyser:
+    # Meme regle que l'application : pas de faux rouge CodeQL sur un depot prive sans GHAS.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.lock
+
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
+        with:
+          languages: python
+          queries: security-and-quality
+
+      - name: Dépendances
+        run: |
+          python -m pip install --require-hashes -r requirements-dev.lock --only-binary :all:
+
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
+        with:
+          category: "/language:python"
