@@ -51,13 +51,18 @@ same fallback.
 Optional CVEListV5 enrichment (`CVE_LIST_V5_ENABLED=1`, off by default) reads only the latest GitHub release delta (622 KB and 356 CNA descriptions on 25 December), verifies its published SHA-256, caps ZIP/JSON sizes and entries, caches the last tag, and fills a missing article description only when that CVE is already corroborated by at least two distinct sources in the current batch (counted on the raw results before `group_articles`, so a source folded into `also_covered` still counts). It never changes a score. It adds no article, score or alert and never uses the 712 MB full archive.
 X weighted-280 and Bluesky-300 limits are enforced. Chat alerts (Slack, Discord, Telegram)
 take the same style as the user's X alert template: the header is
-`🚨 New Cybersecurity alerts`, then at most three `- KEV CVE-…:` / `- CVE-…:` lines with
+`🚨 New #Cybersecurity alerts`, then at most three `- KEV CVE-…:` / `- CVE-…:` lines with
 up to five factual keywords from the title (four or five usually, three when a generic
 title supplies none), completed in order with `known exploited`, the source and
 `score N`, not severity/CVSS; `+N more on the page` for an alert beyond the three shown
 and one `Details: <short link>` line. The genuinely pending queue beyond the batch says
 `+N more in the next alert`, not "on the page". There is no French header or timestamp
-in chat. Orca chat alerts use `🚨 New AI security alerts`, the same three-line cap and
+in chat. X, Bluesky and Telegram “Partager sur” texts use this same template: the header
+carries `#Cybersecurity`, the message ends with one short `Details:` link and has no final
+hashtag line. The daily share lists the day's retained priorities; an alert share lists up
+to three compact alert summaries (`+N more on the page` when applicable). Orca shares keep
+their `AI security alert: …` format. Discord has no pre-filled text share and its email logo
+is unchanged. Orca chat alerts use `🚨 New AI security alerts`, the same three-line cap and
 separate surplus/pending counters, and an explicit final
 `Source: Orca AI Incident Archive (CC BY 4.0)` attribution line.
 

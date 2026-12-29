@@ -7738,20 +7738,18 @@ def _partage_qualifier(candidat: dict, avec_cvss: bool = True) -> str:
     return texte
 
 
-def _partage_assembler(compteurs: dict, candidats, url_page: str, avec_cvss: bool) -> str:
-    lignes = [
-        f"Today: {compteurs['critical']} critical alerts / {compteurs['total']}. Infra risk:"
-    ]
+def _partage_assembler(candidats, url_page: str, avec_cvss: bool) -> str:
+    """Même gabarit que l'alerte : en-tête avec le hashtag, lignes, lien court."""
+    lignes = [ENTETE_ALERTES]
     for candidat in candidats:
         lignes.append(
             f"- {candidat['nom']}: {_partage_qualifier(candidat, avec_cvss=avec_cvss)}"
         )
     lignes.append(f"Details: {url_page}")
-    lignes.append(f"Code: {PARTAGE_URL_CODE}")
     return "\n".join(lignes)
 
 
-def _partage_composer(compteurs: dict, retenus: list[dict], url_page: str, reseau: str) -> dict:
+def _partage_composer(retenus: list[dict], url_page: str, reseau: str) -> dict:
     if reseau == "x":
         mesure, limite = _partage_poids_x, PARTAGE_LIMITE_X
     elif reseau == "bluesky":
@@ -7760,7 +7758,7 @@ def _partage_composer(compteurs: dict, retenus: list[dict], url_page: str, resea
         raise ValueError(reseau)
     for nb in range(len(retenus), -1, -1):
         for avec_cvss in ((True, False) if nb else (False,)):
-            texte = _partage_assembler(compteurs, retenus[:nb], url_page, avec_cvss)
+            texte = _partage_assembler(retenus[:nb], url_page, avec_cvss)
             poids = mesure(texte)
             if poids <= limite:
                 if nb == len(retenus) and (
@@ -7835,7 +7833,7 @@ def construire_partage(groups: dict[str, list[Article]], *, max_articles: int | 
         },
         "priorites": priorites,
         "retenus": retenus,
-        "textes": {reseau: _partage_composer(compteurs, retenus, url, reseau)
+        "textes": {reseau: _partage_composer(retenus, url, reseau)
                    for reseau in ("x", "bluesky")},
     }
 
@@ -7921,7 +7919,27 @@ def _composer_texte_partage_alerte(articles: list[Article], url: str, reseau: st
         mesure, limite = _partage_longueur_bluesky, PARTAGE_LIMITE_BLUESKY
     else:  # pragma: no cover - les deux seuls réseaux du message
         raise ValueError(reseau)
-    prefixe = "AI security alert: " if orca else "Cyber alert: "
+    if not orca:
+        resumes = [resume_alerte_courte(article) for article in articles]
+        for nb in range(min(3, len(articles)), -1, -1):
+            surplus = len(articles) - nb
+            for avec_surplus in ((True, False) if surplus else (False,)):
+                lignes = [ENTETE_ALERTES]
+                lignes.extend(f"- {resume}" for resume in resumes[:nb])
+                if avec_surplus:
+                    lignes.append(f"+{surplus} more on the page")
+                lignes.append(f"Details: {url}")
+                texte = "\n".join(lignes)
+                poids = mesure(texte)
+                if poids <= limite:
+                    return {
+                        "texte": texte, "poids": poids, "limite": limite,
+                        "nb_elements": nb,
+                        "variante": "complet" if nb == min(3, len(articles))
+                        and not (surplus and not avec_surplus) else "alertes reduites",
+                    }
+        raise AssertionError("même le message sans alerte dépasse la limite")  # pragma: no cover
+    prefixe = "AI security alert: "
     titre = " ".join(str(articles[0].title).split())
     reste = f" (+{len(articles) - 1})" if len(articles) > 1 else ""
     for taille in range(min(len(titre), 180), -1, -1):
@@ -10146,7 +10164,7 @@ issue issues flaw flaws affected affecting affects allow allows allowed before a
 using contains contain containing found detected identified exists exist version versions
 prior multiple
 """.split())
-ENTETE_ALERTES = "🚨 New Cybersecurity alerts"
+ENTETE_ALERTES = "🚨 New #Cybersecurity alerts"
 
 
 def mots_cles_alerte(texte: str, complements=(), *, max_mots: int = 5) -> tuple[str, ...]:
