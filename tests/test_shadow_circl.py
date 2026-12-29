@@ -95,7 +95,8 @@ def test_un_billet_social_ne_confirme_pas_mais_un_poc_donne_le_niveau_poc():
 def test_les_exploitations_confirmees_comptent_dans_l_egalite():
     avec = veille.CirclStats()
     sans = veille.CirclStats()
-    assert avec == sans
     avec.exploitation_confirmee.add("CVE-2026-10")
     assert avec != sans
+    identique = veille.CirclStats()
+    assert identique == sans
     assert sans == {}
