@@ -186,7 +186,7 @@ code/data, intrusion) are kept and flagged `incident_officiel`; titles that read
 or training (how to, best practices, prevention, guidance) are excluded. These items are selected for an
 alert even when their ordinary score is below the usual floor. Other posts from those
 feeds stay in the daily report only. In alert mode an official incident disclosure is
-also ordered before other alerts, so it is not cut by the `ALERT_MAX` cap, and when
+also ordered before other alerts, so it is not cut by the `ALERT_MAX` cap (default 10), and when
 several sources share the same link the official disclosure is the one kept. The daily
 report keeps its own link order. Anthropic has no official RSS feed at the
 checked addresses, so it is not integrated. SEC endpoints answered HTTP 403 to the
@@ -306,7 +306,7 @@ All values are environment variables, all optional:
 | `MAX_CVSS` | `30` / `10` | CVSS lookups per run, depending on `NVD_API_KEY` |
 | `ALERT_THRESHOLD` | `14` | Score that triggers an immediate alert |
 | `ALERT_STACK_THRESHOLD` | `5` | Same, for a product in your stack |
-| `ALERT_MAX` | `5` | Items per alert e-mail; the rest waits for the next slot |
+| `ALERT_MAX` | `10` | Items per alert e-mail (ordinary and Orca alerts); the rest waits for the next slot |
 | `FORCE_VEILLE` |: | `1` sends a report even if one already went out |
 | `IGNORE_SEEN` | `1` | `0` replays items already delivered |
 | `SEND_IF_DEGRADED` | `0` | `1` sends the report even when the watch is degraded (no reachable source, more than 30 % in error, KEV down) |

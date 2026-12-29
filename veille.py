@@ -10302,7 +10302,7 @@ ALERT_THRESHOLD = _env_int("ALERT_THRESHOLD", 14, 1, "SEUIL_ALERTE")
 # Seuil abaissé pour ta stack : une faille sur Box, Slack, Teams ou Outlook est signalée plus tôt.
 ALERT_STACK_THRESHOLD = _env_int("ALERT_STACK_THRESHOLD", 5, 1)
 ALERT_WINDOW_HOURS = _env_int("ALERT_WINDOW_HOURS", 8, 1, "ALERTE_FENETRE_HEURES")
-ALERT_MAX = _env_int("ALERT_MAX", 5, 1, "ALERTE_MAX")   # alertes par e-mail ; le reste part au passage suivant
+ALERT_MAX = _env_int("ALERT_MAX", 10, 1, "ALERTE_MAX")  # alertes par e-mail ; le reste part au passage suivant
 # Canaux de livraison. Le courriel reste actif par défaut ; les webhooks sont une liste JSON
 # ([{"type": "slack", "url": …}]) fournie par l'application. Sans aucun canal actif, le
 # courriel reprend la main : mieux vaut un envoi de trop qu'une alerte perdue.

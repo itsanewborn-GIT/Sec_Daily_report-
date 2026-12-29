@@ -61,7 +61,7 @@ jobs:
           ALERTE_FENETRE_HEURES: ${{ inputs.fenetre_heures || '8' }}   # 8 h : marge si un passage horaire manque
           CISA_JOURS: "2"
           SEUIL_ALERTE: "14"    # à ajuster selon les alertes reçues (plus haut = moins d'alertes)
-          ALERTE_MAX: "5"
+          ALERTE_MAX: "10"
         run: python veille.py
 
       - name: "Sauvegarder l'état (branche data)"
