@@ -1,0 +1,50 @@
+name: Vérifier le HTML avec vnu (optionnel)
+
+# Contrôle manuel, sans secret et hors des contrôles bloquants de `verifier.yml`.
+# Le binaire vient de la release « latest » du Nu Html Checker ; son empreinte
+# figée correspond à la version 26.12.22. Si l'éditeur met la release à jour,
+# le téléchargement échoue avant toute validation : il faut alors vérifier la
+# nouvelle version et mettre à jour cette empreinte.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vnu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.lock
+
+      - name: Dépendances
+        run: "pip install --require-hashes -r requirements-dev.lock --only-binary :all:"
+
+      - name: Télécharger et vérifier vnu
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error --retry 3 \
+            --proto '=https' --tlsv1.2 \
+            --output "$RUNNER_TEMP/vnu.linux.zip" \
+            https://github.com/validator/validator/releases/download/latest/vnu.linux.zip
+          printf '%s  %s\n' \
+            '3b43462f997404c67e1d8f2f0c7e86029fbe7bed9c065f35617237165b25f6e8' \
+            "$RUNNER_TEMP/vnu.linux.zip" | sha256sum --check --status
+          unzip -q "$RUNNER_TEMP/vnu.linux.zip" -d "$RUNNER_TEMP/vnu"
+          "$RUNNER_TEMP/vnu/vnu-runtime-image/bin/vnu" --version
+
+      - name: Valider le rapport HTML avec vnu
+        env:
+          VNU_BIN: ${{ runner.temp }}/vnu/vnu-runtime-image/bin/vnu
+        run: python -m pytest -q tests/test_vnu_html.py

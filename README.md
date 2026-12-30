@@ -129,13 +129,14 @@ Enrichment adds context without adding a line, and never blocks the report: **EP
 
 ## How it runs
 
-Four GitHub Actions workflows, no server:
+Five GitHub Actions workflows, no server:
 
 ```
 main.yml      05:58, 07:28, 08:58 UTC   the daily report
 alerte.yml    every hour (minute 17)   immediate alerts
 verifier.yml  every pull request        the offline checks, blocking
 codeql.yml    push, pull request, weekly CodeQL analysis
+vnu.yml       manual, optional          HTML report checked by the Nu Html Checker
 ```
 
 The `verifier.yml` one touches no state and needs no secret: it installs the dependencies, then runs the offline checks and `pytest` on every pull request and every push to `main`. Its job is to make a dependency bump or a contributor's patch fail *before* the merge rather than in the 06:00 run.
@@ -368,6 +369,12 @@ pytest                      # the same ground, through pytest
 ```
 
 The offline suite covers scoring, deduplication, CVE extraction, country and stack detection, feed edge cases (undated entries, HTML served instead of XML, moved addresses) and the silence detection. It runs in a second and needs no credentials, which is why `verifier.yml` runs it on every pull request and every push to `main`. A red check stays red on the pull request: and, on a public repository, the commit that would break the morning report is stopped at the door rather than discovered at 06:00.
+
+An optional manual workflow, `vnu.yml`, downloads the pinned Nu Html Checker
+(`vnu` 26.12.22, MIT, SHA-256 checked) and runs `tests/test_vnu_html.py` against
+a representative HTML report. The test is skipped in normal local runs unless
+`VNU_BIN` points to the checker. This is an HTML-conformance check, not a
+security-source check: its content has no role in the report.
 
 A fourth step in the same workflow guards the secrets themselves. GitHub scans provider credentials on public repositories for free, but the **generic** patterns (private keys, connection strings) are reserved for organization-owned repositories, and this one sits under a personal account. [`gitleaks`](https://github.com/gitleaks/gitleaks) covers that ground instead, with its default rules. The same check can run before the commit rather than after the push:
 

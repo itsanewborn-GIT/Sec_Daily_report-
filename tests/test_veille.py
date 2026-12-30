@@ -57,6 +57,11 @@ def test_html_render_escapes_titles():
     assert "&amp;b=2" in html
 
 
+def test_html_render_declare_le_doctype():
+    html = veille.render_html({}, [])
+    assert html.startswith('<!DOCTYPE html>\n<html lang="en"><head>')
+
+
 def test_compute_totals_count():
     assert veille.compute_totals({"X": [_article()]})["total"] == 1
 

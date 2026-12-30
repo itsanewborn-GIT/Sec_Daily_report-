@@ -8355,6 +8355,7 @@ def render_html(groups: dict[str, list[Article]], errors: list[str],
     if partage is None:
         partage = construire_partage(groups, max_articles=max_articles)
     parts = [
+        '<!DOCTYPE html>',
         '<html lang="en"><head><meta charset="utf-8">'
         + '<meta name="viewport" content="width=device-width, initial-scale=1">'
         + '<title>Cyber security watch</title></head>'
