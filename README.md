@@ -305,6 +305,23 @@ The first launch builds a baseline: KEV and Metasploit caches are filled and exi
 
 On GitHub, once the secrets are in place, the workflows take over: no further setup.
 
+### Checking by hand, without sending anything
+
+Five modes exist so a doubt can be settled without waiting for the next scheduled run. None of
+them sends an e-mail on its own, and the first three write no state:
+
+| Command | What it answers |
+|---|---|
+| `python veille.py --essai-edgar [days]` | Does the SEC source answer, with this agent? Prints whether a contact is declared (never the address itself: `EMAIL_USER` is personal data and CI logs are public), the window actually read and the filings kept. Defaults to `EDGAR_DAYS`; exits non-zero if the collector reports an error |
+| `python veille.py --preview` | What would today's report look like? Writes `preview.html` and `preview.txt` (see `PREVIEW_OUT`), sends nothing, touches no state. Counts on the whole source list: several minutes |
+| `python veille.py --check-feeds` | Which feeds are dead? |
+| `python veille.py --check-links` | Are the country links still alive? |
+| `python veille.py --vuldb` | Poll the VulDB RSS alone and fill its cache, without an e-mail (needs `VULDB_RSS_ENABLED=1`) |
+
+`--essai-edgar` needs only `requests` and `feedparser`, no SMTP configuration, no database and no
+lock: it is one read of the full-text search, so it is the cheapest way to check a machine, a
+proxy or a declared contact without installing anything else.
+
 ---
 
 ## Configuration
