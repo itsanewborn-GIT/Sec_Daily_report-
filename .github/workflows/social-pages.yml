@@ -1,0 +1,179 @@
+name: Page sociale et posts
+
+# Publie la page publique du jour et son index sur la branche `gh-pages` du dépôt de
+# l'application, puis les posts Bluesky, Telegram et Discord — jamais X : aucun secret
+# SECD_SOCIAL_X_TOKEN n'est fourni, et le publieur saute un réseau sans configuration.
+#
+# Tout vient de la branche d'état `data` (rapport archivé, alertes livrées) et des secrets
+# du dépôt. Aucun poste, aucune tâche planifiée : c'est ce qui manquait pour que la page
+# du jour et les liens des courriels existent même quand la machine de l'utilisateur dort.
+#
+# Ce fichier vit dans le dépôt du moteur (.github/workflows/social-pages.yml) : il peut lire
+# la branche `data`, que le dépôt social ne peut pas lire.
+
+on:
+  # Après chaque passage qui produit de la matière : le rapport du matin, les alertes horaires.
+  workflow_run:
+    workflows: ["Veille cybersécurité", "Alerte cybersécurité"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      commande:
+        description: "quotidien (page + posts du jour) · alertes (page + alertes nouvelles) · pages (page seule)"
+        required: false
+        default: "pages"
+      date:
+        description: "AAAA-MM-JJ (vide = le jour à Bruxelles)"
+        required: false
+        default: ""
+      simulation:
+        description: "true = construire, montrer, ne rien pousser ni poster"
+        required: false
+        default: "true"
+
+permissions:
+  contents: write       # lire et réécrire la branche d'état `data`
+
+concurrency:
+  group: social-pages
+  cancel-in-progress: false
+
+env:
+  PUBLIEUR: "itsanewborn-GIT/SecDailyBrief-social"
+  # Épinglé : le publieur est installé à ce commit, jamais à la tête de sa branche.
+  PUBLIEUR_SHA: "309a99a1ba4c89c88099b18a5fc3a67ef9a91de3"
+  DEPOT_PAGES: "itsanewborn-GIT/SecDailyBrief"
+
+jobs:
+  social:
+    # Un passage de veille en échec n'a rien produit : la page sera reprise au suivant.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-social.lock
+
+      - name: Restaurer l'état (branche data)
+        id: restaurer
+        run: bash scripts/etat_restaurer.sh
+
+      - name: Clone gh-pages du dépôt public
+        env:
+          PAGES_TOKEN: ${{ secrets.SOCIAL_PAGES_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Dépôt public : le clone n'a pas besoin du jeton. Seul le push en a besoin, et il
+          # passe par un helper de credentials — jamais dans une URL, donc jamais dans
+          # /proc/<pid>/cmdline ni dans les journaux. Une simulation peut donc tourner avant
+          # que le moindre secret n'existe.
+          git clone --quiet --depth 1 --branch gh-pages \
+            "https://github.com/${DEPOT_PAGES}.git" pages
+          git -C pages config --local user.name "SecDailyBrief CI"
+          git -C pages config --local user.email "actions@users.noreply.github.com"
+          if [ -n "${PAGES_TOKEN:-}" ]; then
+            git -C pages config --local credential.helper \
+              '!f() { echo username=x-access-token; echo "password=$PAGES_TOKEN"; }; f'
+            echo "Jeton Pages configuré pour la poussée."
+          else
+            echo "::warning::SOCIAL_PAGES_TOKEN absent : la page sera construite mais pas poussée."
+          fi
+
+      - name: Publieur social épinglé
+        run: |
+          set -euo pipefail
+          pip install --require-hashes --only-binary :all: -r requirements-social.lock
+          pip install --no-deps \
+            "secdailybrief-social @ git+https://github.com/${PUBLIEUR}@${PUBLIEUR_SHA}"
+
+      - name: Choisir la commande
+        id: choix
+        env:
+          DEMANDE: ${{ github.event.inputs.commande }}
+          PASSAGE: ${{ github.event.workflow_run.name }}
+          # Vide hors `workflow_dispatch` : les passages automatiques envoient pour de vrai.
+          SIMULATION_DEMANDEE: ${{ github.event.inputs.simulation }}
+        run: |
+          set -euo pipefail
+          if [ "${DEMANDE:-}" != "" ]; then
+            commande="$DEMANDE"
+          elif [ "${PASSAGE:-}" = "Alerte cybersécurité" ]; then
+            commande="alertes"
+          else
+            commande="quotidien"
+          fi
+          simulation="${SIMULATION_DEMANDEE:-false}"
+          [ "$simulation" = "true" ] || simulation="false"
+          {
+            echo "commande=$commande"
+            echo "simulation=$simulation"
+          } >> "$GITHUB_OUTPUT"
+          echo "Commande retenue : $commande · simulation : $simulation (passage « ${PASSAGE:-manuel} »)"
+
+      - name: Page du jour, index et posts
+        env:
+          COMMANDE: ${{ steps.choix.outputs.commande }}
+          DATE: ${{ github.event.inputs.date }}
+          SIMULATION: ${{ steps.choix.outputs.simulation }}
+          # Les trois réseaux voulus. `SECD_SOCIAL_X_TOKEN` n'est délibérément pas fourni :
+          # sans jeton, le publieur n'ouvre aucun client X.
+          SECD_SOCIAL_BLUESKY_IDENTIFIER: ${{ secrets.SECD_SOCIAL_BLUESKY_IDENTIFIER }}
+          SECD_SOCIAL_BLUESKY_APP_PASSWORD: ${{ secrets.SECD_SOCIAL_BLUESKY_APP_PASSWORD }}
+          SECD_SOCIAL_TELEGRAM_TOKEN: ${{ secrets.SECD_SOCIAL_TELEGRAM_TOKEN }}
+          SECD_SOCIAL_TELEGRAM_CHAT: ${{ secrets.SECD_SOCIAL_TELEGRAM_CHAT }}
+          SECD_SOCIAL_DISCORD_WEBHOOK: ${{ secrets.SECD_SOCIAL_DISCORD_WEBHOOK }}
+          TZ: Europe/Brussels
+        run: |
+          set -uo pipefail
+          args=(--donnees . --pages pages --sortie site --etat state/publications.json)
+          if [ -n "${DATE:-}" ]; then args+=(--date "$DATE"); fi
+
+          if [ "$SIMULATION" != "true" ] && ! git -C pages config --local credential.helper >/dev/null; then
+            echo "::error::SOCIAL_PAGES_TOKEN absent : impossible de pousser la page. Ajouter le secret, ou lancer en simulation."
+            exit 1
+          fi
+
+          if [ "$SIMULATION" = "true" ]; then
+            echo "Simulation : rien n'est poussé, rien n'est posté, l'état n'est pas écrit."
+            # La page et l'index sont construits sans push, puis chaque réseau est simulé.
+            python -m secdailybrief_social "${args[@]}" pages --sans-page
+            for reseau in bluesky telegram discord; do
+              python -m secdailybrief_social "${args[@]}" publier --reseau "$reseau" --dry-run || true
+            done
+            exit 0
+          fi
+
+          code=0
+          case "$COMMANDE" in
+            quotidien)
+              python -m secdailybrief_social "${args[@]}" quotidien || code=$?
+              # Rapport absent ou illisible (matin dégradé) : la page des alertes part quand même,
+              # c'est elle que les courriels d'alerte citent.
+              if [ "$code" -ne 0 ]; then
+                echo "::warning::quotidien a échoué (code $code) : publication de la page seule."
+                python -m secdailybrief_social "${args[@]}" pages || code=$?
+              fi
+              ;;
+            alertes) python -m secdailybrief_social "${args[@]}" alertes ;;
+            pages)   python -m secdailybrief_social "${args[@]}" pages ;;
+            *) echo "::error::commande inconnue : $COMMANDE"; exit 2 ;;
+          esac
+          exit "$code"
+
+      # Jamais en simulation : une simulation ne doit pas écrire l'idempotence, sinon le post
+      # réel serait considéré comme déjà parti.
+      - name: Sauvegarder l'état (branche data)
+        if: always() && steps.restaurer.outcome == 'success' && steps.choix.outputs.simulation != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/etat_sauvegarder.sh
