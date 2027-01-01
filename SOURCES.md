@@ -27,7 +27,7 @@ the re-enable does not replay a backlog. FrenchBreaches keeps its main official 
 official fallback on the same domain (`https://frenchbreaches.com/blog/feed.xml`), because
 Cloudflare still challenged that other site intermittently on 21–22 December.
 
-The catalogue holds **208 sources** (191 RSS feeds and 17 API collectors). A fully configured
+The catalogue holds **208 sources** (190 RSS feeds and 18 API collectors). A fully configured
 run attempts **206** of them (189 RSS feeds and 17 API collectors); with the optional VulDB
 RSS monitor left off it is 205. Without `RANSOMWARE_API_KEY` the PRO TAXII
 collector is idle; without `VULNCHECK_API_KEY` the VulnCheck collector is idle; without
@@ -365,15 +365,29 @@ The alert mode now also reads five official security feeds — **Google Security
 **Microsoft Security**, **AWS Security Blog**, **Apple Security Research** and **OpenAI
 News** (`https://openai.com/news/rss.xml`, added to the catalogue for this channel; the
 feed also remains available to the daily report with the relevance filter and a 20-item
-cap) — plus the official SEC EDGAR **Form 8-K Item 1.05** feed
-(`https://www.sec.gov/cgi-bin/browse-edgar?company=&CIK=&type=8-K&owner=include&count=100&action=getcurrent&output=atom`).
-The EDGAR feed is filtered in the engine by a keyword list applied to the entry title and summary
-(`item 1.05`, `items 1.05`, `material cybersecurity incident`) after normalising
-whitespace, so a line break or a double space between `Item` and `1.05` does not lose the
-filing; negated "no material cybersecurity incident" lines are ignored. EDGAR is a regulator
-feed, not a vendor blog: every retained filing is treated as an incident disclosure,
-whichever issuer filed it. The `getcurrent` endpoint itself does not filter on the
-item; that filtering is ours. For the five vendor blogs, alert mode keeps only items whose title
+cap) — plus SEC EDGAR for the **Form 8-K Item 1.05** disclosure, read from EDGAR's
+full-text search rather than from `getcurrent`:
+
+```
+https://efts.sec.gov/LATEST/search-index?q=%22Item%201.05%22&forms=8-K
+  &dateRange=custom&startdt=<first day>&enddt=<today>
+```
+
+`getcurrent` returns only the most recent filings, not a period: 100 entries covered
+**1 h 28** on 1 January 2027 (31 December 2026, 16:00:18 to 17:28:55 −05:00), so a daily
+pass never saw an Item 1.05 filed outside that hour and nothing in the report said so.
+The search covers a date range and returns the filings of the period: 39 filings cite
+`Item 1.05` over the whole of 2026, and the December ones — Alphabet Inc. (29/12),
+AGCO CORP (07/12), International Bancshares (08/12) — are exactly what the collector now
+reports. Each result carries an `items` list, so a deposit is kept only when it declares
+`1.05`: Soluna Holdings (17/12: items 1.01, 3.02, 8.01, 9.01) came back only because an
+exhibit mentions the item, and is dropped. The reported link is the filing's primary
+document under `https://www.sec.gov/Archives/edgar/data/<cik>/<accession>/<file>`. The
+window is `EDGAR_DAYS` (7 days), never narrower than the report window, so a Sunday filing
+reaches the Monday pass; deduplication by link keeps it single. EDGAR is a regulator
+source, not a vendor blog: every retained filing is treated as an incident disclosure,
+whichever issuer filed it. `hits.total` is read in both forms — an integer, and the
+`{"value": …, "relation": …}` object the service returns today. For the five vendor blogs, alert mode keeps only items whose title
 or summary announces a confirmed incident (unauthorised access/exfiltration, breach,
 security incident, cyberattack, ransomware attack, compromise, stolen code/data,
 intrusion). Titles that read as advice or training (how to, best practices, prevention,
@@ -398,10 +412,22 @@ as ordinary articles.
 `/news/feed`, `/rss.xml` all return 404); only third-party re-publications exist, and
 those are not treated as an official source.
 
-The SEC endpoints answered HTTP 403 to the evaluation host even with an identifying
-User-Agent. No bypass was attempted. The official `getcurrent` Atom source is declared
-and covered by an offline fixture; its live response could not be verified here, so a
-source error in the log would be visible rather than hidden if the same block applies.
+The SEC endpoints answer HTTP 403 to any client that does not **declare** its traffic in
+the `User-Agent`, and to two declarations that look right but are not. Measured on
+1 January 2027 against `www.sec.gov/cgi-bin/browse-edgar`: `python-requests` 403,
+`Python-urllib` 403, a `Mozilla/5.0 … Chrome/122` string 403, `SecDailyBrief/1.0
+(+https://github.com/…)` — the form the RFC 9110 recommends — 403, and
+`SecDailyBrief/1.0 (contact@example.com)` **200**. So imitating a browser does not help,
+and an agent carrying the project URL is refused; software name plus an e-mail address,
+nothing else. Only `sec.gov` hosts receive that agent (`HOTES_AGENT_DECLARE` in the
+engine), the address comes from the sender address the launcher already passes
+(`EMAIL_USER`) and never from a tracked file, and no second agent is tried on a 403 —
+SEC rejects both fallbacks, so a retry would only double the requests. Without a contact
+the engine declares nothing, logs the absence, and reports `403 SEC: undeclared tool`
+rather than counting a network retry. No bypass was attempted: declaring the traffic is
+the fix, hiding it would be the incident. The live feed was verified from this
+environment (200, 100 entries, 75 118 bytes on the `getcurrent` URL; 200 on the search
+endpoint), so the offline fixture is no longer the only coverage.
 
 ## Verified, integration pending
 
@@ -543,7 +569,7 @@ not a source for a daily brief, and it would mean sending the user's dependency 
 third party. Left out, but worth remembering if the stack ever accepts a lockfile.
 
 What both do well is deduplicate per vulnerability and merge severity data. That is precisely
-what the engine already does across its 208 catalogued sources (191 RSS feeds and 17 API
+what the engine already does across its 208 catalogued sources (190 RSS feeds and 18 API
 collectors, at most 206 attempted), with the country provenance kept.
 
 **[CVEProject/cvelistV5](https://github.com/CVEProject/cvelistV5) <!-- statut: accepte -->: the official CVE List.**

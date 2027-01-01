@@ -1,6 +1,6 @@
 # Cyber security & OSINT watch
 
-A self-hosted daily intelligence brief **built for a European footprint**. It catalogues 208 public sources — 191 RSS feeds and 17 API collectors — and attempts up to 206 of them in a fully configured run (CERT Santé is temporarily disabled since 18 December 2026; NÚKIB (Czechia) stays in offline observation while its redistribution rights and mixed feed are unresolved; four API collectors stay idle without their optional tokens and the optional VulDB CVE monitor is off by default). The report counts only the sources actually attempted: a disabled feed or an unconfigured collector is neither a success nor a failure. It removes the noise, scores what matters for a given organisation, and sends one e-mail: every morning at 06:00.
+A self-hosted daily intelligence brief **built for a European footprint**. It catalogues 208 public sources — 190 RSS feeds and 18 API collectors — and attempts up to 206 of them in a fully configured run (CERT Santé is temporarily disabled since 18 December 2026; NÚKIB (Czechia) stays in offline observation while its redistribution rights and mixed feed are unresolved; four API collectors stay idle without their optional tokens and the optional VulDB CVE monitor is off by default). The report counts only the sources actually attempted: a disabled feed or an unconfigured collector is neither a success nor a failure. It removes the noise, scores what matters for a given organisation, and sends one e-mail: every morning at 06:00.
 
 No dashboard, no account, no SaaS. A Python script, four GitHub Actions workflows, and your inbox.
 
@@ -73,7 +73,7 @@ separate surplus/pending counters, and an explicit final
 
 This is not a global feed reader with a European filter bolted on: the orientation is in the design.
 
-- **European focus is the section that matters.** Every item mentioning a country of the footprint is regrouped there, so a German advisory about a French subsidiary does not disappear among two hundred headlines. The footprint **ships with 29 entries**, EU included, and lives in `config.json`: change the file and the section follows. The **208 sources** (191 feeds and 17 API collectors) stay in the code: they are URLs and categories, not a perimeter.
+- **European focus is the section that matters.** Every item mentioning a country of the footprint is regrouped there, so a German advisory about a French subsidiary does not disappear among two hundred headlines. The footprint **ships with 29 entries**, EU included, and lives in `config.json`: change the file and the section follows. The **208 sources** (190 feeds and 18 API collectors) stay in the code: they are URLs and categories, not a perimeter.
 - **The national CERTs of the footprint are queried directly** (CERT-FR and ANSSI, CERT-EU, BSI, NCSC-NL, CERT-SE, CCB, CIRCL, CSIRT Italia, INCIBE, NCSC UK, NSM and the others) and the report always closes with their index, even on a quiet day. That is the part that tells you where to look next.
 - **ENISA's EUVD** collector runs alongside CISA's KEV, so the European vulnerability database is covered, not only the American one.
 - **French-language sources are read in French**, never machine-translated (Next, 01net, Zataz, Korben, Clubic, IT-Connect, FrenchBreaches, Le Monde Informatique) because a French breach rarely reaches the English press.
@@ -107,7 +107,7 @@ The aim is not to rank vulnerabilities by CVSS: it is to rank them by how much t
 
 ## Sources
 
-**191 RSS feeds and 17 API collectors**, in five families:
+**190 RSS feeds and 18 API collectors**, in five families:
 
 ```
 CERT & institutions   CERT-FR, CERT-EU, CISA, NCSC-NL, BSI, CERT-SE, NCSC UK…
@@ -119,9 +119,9 @@ Exploit & CVE feeds   Sploitus, CVEfeed, oss-security, GitHub Advisory, Metasplo
 Ransomware            Ransomware.live, RansomLook, FrenchBreaches, Databreaches
 ```
 
-Collectors query APIs rather than feeds: **CISA KEV**, **GitHub Advisory**, **Ransomware.live** (victim claims, plus PRO TAXII group profiles when `RANSOMWARE_API_KEY` is set), **RansomLook** (daily victim claims by API, with claim-quality filtering and volume surges), **Have I Been Pwned**, **EUVD (ENISA)**, **Red Hat** (CVE API), **NVD** (23 vendors), **Metasploit** (newly armed modules, computed as a diff against the previous run), **GCP** (security bulletins, dated from their own `Published:` field) and **Siemens ProductCERT** (CSAF feed — its RSS answers 403), plus **VulnCheck KEV** (free Community token; exploited-in-the-wild catalogue published before CISA), **AlienVault OTX** (free optional API key; recent public community pulses, report-only, fixed low weight, never an alert on its own), and **VulDB** (optional public RSS; CVE entries tagged Risk: critical only, cached hourly, attribution CC BY-NC-SA 4.0, base weight 1 and never an alert on its own).
+Collectors query APIs rather than feeds: **CISA KEV**, **GitHub Advisory**, **Ransomware.live** (victim claims, plus PRO TAXII group profiles when `RANSOMWARE_API_KEY` is set), **RansomLook** (daily victim claims by API, with claim-quality filtering and volume surges), **Have I Been Pwned**, **EUVD (ENISA)**, **Red Hat** (CVE API), **NVD** (23 vendors), **Metasploit** (newly armed modules, computed as a diff against the previous run), **GCP** (security bulletins, dated from their own `Published:` field) **Siemens ProductCERT** (CSAF feed — its RSS answers 403) and **SEC EDGAR** (Form 8-K Item 1.05 disclosures, read from EDGAR's full-text search over a date range; its `getcurrent` feed served only about 1 h 30 of filings), plus **VulnCheck KEV** (free Community token; exploited-in-the-wild catalogue published before CISA), **AlienVault OTX** (free optional API key; recent public community pulses, report-only, fixed low weight, never an alert on its own), and **VulDB** (optional public RSS; CVE entries tagged Risk: critical only, cached hourly, attribution CC BY-NC-SA 4.0, base weight 1 and never an alert on its own).
 
-The seventeen API sources count Ransomware.live victim claims and its PRO TAXII group profiles separately, and include the low-weight unverified claim collectors Ransomfeed.it/ThreatCluster plus the optional read-only MalwareBazaar metadata collector (168 h API window, one article per signature over the last 24 h, with a numeric mass-impact alert threshold at 50 distinct labelled samples; weekly alert dedupe). VulnCheck KEV needs the optional `VULNCHECK_API_KEY` below, MalwareBazaar needs `ABUSECH_AUTH_KEY`, and AlienVault OTX needs `OTX_API_KEY`; without their key those collectors are not attempted and the other sources continue. The report denominator follows the same rule. A VulnCheck response must carry a well-formed `data[0].sha256`: the archive is not downloaded without it, and a different digest is a visible source error. The optional VulDB RSS monitor needs no key: it is off by default (`VULDB_RSS_ENABLED=1`) and its stack filter is on by default (`VULDB_STACK_ONLY=1`); without the switch no request is made. It stores critical CVE entries seen in `vuldb_seen.json` (72 h, 4 000 entries max) because the 100-entry feed covers only about 1 h 30; the hourly alert pass and the dedicated no-email `--vuldb` poll fill that cache; the daily report rereads it, and on a feed error still uses the cached entries while showing the error.
+The eighteen API sources count Ransomware.live victim claims and its PRO TAXII group profiles separately, and include the low-weight unverified claim collectors Ransomfeed.it/ThreatCluster plus the optional read-only MalwareBazaar metadata collector (168 h API window, one article per signature over the last 24 h, with a numeric mass-impact alert threshold at 50 distinct labelled samples; weekly alert dedupe). VulnCheck KEV needs the optional `VULNCHECK_API_KEY` below, MalwareBazaar needs `ABUSECH_AUTH_KEY`, and AlienVault OTX needs `OTX_API_KEY`; without their key those collectors are not attempted and the other sources continue. The report denominator follows the same rule. A VulnCheck response must carry a well-formed `data[0].sha256`: the archive is not downloaded without it, and a different digest is a visible source error. The optional VulDB RSS monitor needs no key: it is off by default (`VULDB_RSS_ENABLED=1`) and its stack filter is on by default (`VULDB_STACK_ONLY=1`); without the switch no request is made. It stores critical CVE entries seen in `vuldb_seen.json` (72 h, 4 000 entries max) because the 100-entry feed covers only about 1 h 30; the hourly alert pass and the dedicated no-email `--vuldb` poll fill that cache; the daily report rereads it, and on a feed error still uses the cached entries while showing the error.
 
 Enrichment adds context without adding a line, and never blocks the report: **EPSS** from FIRST and **CVSS with the affected product** from the NVD CPE are cached and optional, while **exploitation and public proof-of-concept sightings** from [Vulnerability-Lookup](https://vulnerability.circl.lu/) (CIRCL) — Shadowserver, CIRCL KEV and social reports — are queried on every run, up to three pages of 1 000 per type. A source that fails never blocks the report: it is listed in an amber banner, and a source that stops publishing is reported separately from one that answers with an error.
 
@@ -176,11 +176,18 @@ configuration is corrected or the run succeeds.
 
 **Official incident disclosures** are a separate alert channel. In alert mode the engine
 also polls the official security feeds of Google, Microsoft, AWS, Apple and OpenAI, plus
-the SEC EDGAR `getcurrent` Atom feed (count 100) for Form 8-K, filtered client-side on
-the contextual keyword list (`item 1.05`, `items 1.05`, `material cybersecurity
-incident`), after whitespace normalisation, with negated "no material cybersecurity
-incident" lines ignored. EDGAR is a regulator feed, not a vendor blog: every filing whose
-summary lists Item 1.05 is kept, whichever issuer filed it. For the five blogs, only
+SEC EDGAR for Form 8-K Item 1.05. EDGAR is read from its full-text search over a date
+range (`q="Item 1.05"`, `forms=8-K`, `dateRange=custom`) rather than from `getcurrent`:
+that feed returns only the most recent filings — 100 entries covered 1 h 28, measured on
+1 January 2027 — so a daily pass missed every filing outside that hour without saying so.
+The search returns the filings of the period, and each result carries an `items` list, so
+the engine keeps a deposit only when it declares 1.05 instead of guessing the item from a
+summary; a filing appears only because an exhibit mentions the item (Soluna Holdings,
+17 December 2026: items 1.01, 3.02, 8.01, 9.01) and is dropped. The collector window is
+`EDGAR_DAYS` (7 days by default), never narrower than the report window, so a Sunday
+filing shows up in the Monday pass; link-level deduplication keeps it single. EDGAR is a
+regulator source, not a vendor blog: every filing that declares Item 1.05 is kept,
+whichever issuer filed it. For the five blogs, only
 posts whose title or summary announces a confirmed incident (exfiltration, unauthorized
 access, breach, security incident, cyberattack, ransomware attack, compromise, stolen
 code/data, intrusion) are kept and flagged `incident_officiel`; titles that read as advice
@@ -190,11 +197,18 @@ feeds stay in the daily report only. In alert mode an official incident disclosu
 also ordered before other alerts, so it is not cut by the `ALERT_MAX` cap (default 10), and when
 several sources share the same link the official disclosure is the one kept. The daily
 report keeps its own link order. Anthropic has no official RSS feed at the
-checked addresses, so it is not integrated. SEC endpoints answered HTTP 403 to the
-evaluation host (no bypass attempted); the EDGAR source is declared with the official
-`getcurrent` Atom URL and exercised with an offline fixture, but its live response could
-not be verified here. Incident detection stays keyword-based: unusual phrasings can be
-missed and residual false positives are possible; those posts remain in the daily report.
+checked addresses, so it is not integrated. The SEC 403 is explained and fixed: the
+endpoints refuse a client that does not **declare** its traffic in the `User-Agent`, and
+they also refuse the form most guides recommend — `SecDailyBrief/1.0
+(+https://github.com/…)` answered 403 where `SecDailyBrief/1.0 (contact@example.com)`
+answered 200, measured on 1 January 2027; imitating a browser answered 403 as well. Only
+`sec.gov` hosts receive that agent, built as software name plus the sender address the
+launcher already passes (`EMAIL_USER`), with no address written in a tracked file; no
+second agent is tried on a 403, since SEC rejects both fallbacks. Without a contact the
+engine declares nothing, logs it, and reports `403 SEC: undeclared tool` instead of
+counting a network retry. For the five vendor blogs, incident detection stays
+keyword-based: unusual phrasings can be missed and residual false positives are possible;
+those posts remain in the daily report.
 
 Schema version 3 adds `scores_fantomes` next to the real history. This **shadow score**
 (`SCORE_FANTOME_VERSION = 1`, `evaluer_score_fantome`, `appliquer_score_fantome`) is a

@@ -1,6 +1,7 @@
 """Divulgations officielles d'incident : sources, filtre et exclusion du seuil."""
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -33,18 +34,19 @@ def _xml(items: list[tuple[str, str, str]]) -> bytes:
 def test_les_sources_officielles_entrent_dans_le_mode_alerte():
     noms = {source["name"] for source in veille.sources_alerte()}
     for attendu in ("Google Security Blog", "Microsoft Security", "AWS Security Blog",
-                    "Apple Security Research", "OpenAI News",
-                    "SEC EDGAR 8-K (Item 1.05)"):
+                    "Apple Security Research", "OpenAI News"):
         assert attendu in noms
         assert attendu in veille.OFFICIAL_INCIDENT_SOURCES
+    assert veille.SOURCE_EDGAR in veille.OFFICIAL_INCIDENT_SOURCES
     assert any(source["name"] == "OpenAI News"
                and source["url"] == "https://openai.com/news/rss.xml"
                for source in veille.RSS_SOURCES)
-    assert any(source["name"] == "SEC EDGAR 8-K (Item 1.05)"
-               and "action=getcurrent" in source["url"]
-               and "item 1.05" in source["require_any_texte"]
-               and "material cybersecurity incident" in source["require_any_texte"]
-               for source in veille.RSS_SOURCES)
+    # SEC EDGAR n'est plus un flux RSS : `getcurrent` ne rend que 1 h 28 de dépôts (mesure du
+    # 1er janvier 2027), donc la source est lue par un collecteur à plage de dates. Le mode
+    # alerte l'atteint par `collecter_apis`, comme Siemens, pas par `sources_alerte()`.
+    assert not any(source["name"] == veille.SOURCE_EDGAR for source in veille.RSS_SOURCES)
+    assert veille.SOURCE_EDGAR in veille.EXTRA_SOURCE_NAMES
+    assert callable(veille.collect_edgar_item_105)
 
 
 def test_une_divulgation_officielle_est_reconnue_et_les_conseils_ne_le_sont_pas():
@@ -222,78 +224,58 @@ def test_un_incident_officiel_sous_le_seuil_est_presente_et_alerte():
     assert veille.choose_alerts(gardes, set()) == [article]
 
 
-def test_le_flux_edgar_ne_garde_que_les_8k_item_105(monkeypatch):
-    maintenant = (datetime.now(timezone.utc) - timedelta(hours=1)).strftime(
-        "%Y-%m-%dT%H:%M:%SZ")
-    xml = (
-        "<?xml version='1.0' encoding='utf-8'?>"
-        "<feed xmlns='http://www.w3.org/2005/Atom'><title>SEC EDGAR 8-K</title>"
-        "<entry><title>8-K - Example Corp (0000000001) (Filer)</title>"
-        "<link rel='alternate' type='text/html' "
-        "href='https://www.sec.gov/Archives/edgar/data/1/000000000126000001/index.htm'/>"
-        f"<updated>{maintenant}</updated>"
-        "<summary>Filed: 2026-12-29 Item 1.05: Material Cybersecurity Incidents</summary>"
-        "</entry>"
-        "<entry><title>8-K - Other Corp (0000000002) (Filer)</title>"
-        "<link rel='alternate' type='text/html' "
-        "href='https://www.sec.gov/Archives/edgar/data/2/000000000226000001/index.htm'/>"
-        f"<updated>{maintenant}</updated>"
-        "<summary>Filed: 2026-12-29 Item 2.02: Results of Operations</summary>"
-        "</entry>"
-        "<entry><title>8-K - Third Corp (0000000003) (Filer)</title>"
-        "<link rel='alternate' type='text/html' "
-        "href='https://www.sec.gov/Archives/edgar/data/3/000000000326000001/index.htm'/>"
-        f"<updated>{maintenant}</updated>"
-        "<summary>Filed: 2026-12-29 Item 2.02: Results of Operations, EPS $1.05 per share</summary>"
-        "</entry>"
-        "<entry><title>8-K - Fourth Corp (0000000004) (Filer)</title>"
-        "<link rel='alternate' type='text/html' "
-        "href='https://www.sec.gov/Archives/edgar/data/4/000000000426000001/index.htm'/>"
-        f"<updated>{maintenant}</updated>"
-        "<summary>Filed: 2026-12-29 Item  1.05: Material Cybersecurity Incidents</summary>"
-        "</entry>"
-        "<entry><title>8-K - Fifth Corp (0000000005) (Filer)</title>"
-        "<link rel='alternate' type='text/html' "
-        "href='https://www.sec.gov/Archives/edgar/data/5/000000000526000001/index.htm'/>"
-        f"<updated>{maintenant}</updated>"
-        "<summary>Filed: 2026-12-29 Item 2.02: No material cybersecurity incident</summary>"
-        "</entry>"
-        "<entry><title>8-K - Sixth Corp (0000000006) (Filer)</title>"
-        "<link rel='alternate' type='text/html' "
-        "href='https://www.sec.gov/Archives/edgar/data/6/000000000626000001/index.htm'/>"
-        f"<updated>{maintenant}</updated>"
-        "<summary>Filed: 2026-12-29 Material  Cybersecurity  Incident reported</summary>"
-        "</entry>"
-        "<entry><title>8-K - Seventh Corp (0000000007) (Filer)</title>"
-        "<link rel='alternate' type='text/html' "
-        "href='https://www.sec.gov/Archives/edgar/data/7/000000000726000001/index.htm'/>"
-        f"<updated>{maintenant}</updated>"
-        "<summary>Filed: 2026-12-29 Item 1.05: No material cybersecurity incident</summary>"
-        "</entry>"
-        "<entry><title>8-K - Eighth Corp (0000000008) (Filer)</title>"
-        "<link rel='alternate' type='text/html' "
-        "href='https://www.sec.gov/Archives/edgar/data/8/000000000826000001/index.htm'/>"
-        f"<updated>{maintenant}</updated>"
-        "<summary>Filed: 2026-12-29 Item 2.02: No material cybersecurity incident was "
-        "identified. A material cybersecurity incident later occurred</summary>"
-        "</entry></feed>"
-    ).encode("utf-8")
-    monkeypatch.setattr(veille, "ALERT_MODE", True)
-    monkeypatch.setattr(veille, "fetch_feed", lambda *a, **k: veille.CorpsLu(
-        "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=8-K&output=atom",
-        xml))
-    source = next(s for s in veille.RSS_SOURCES
-                  if s["name"] == "SEC EDGAR 8-K (Item 1.05)")
+def test_le_collecteur_edgar_ne_garde_que_les_depots_qui_declarent_l_item_105(monkeypatch):
+    """`items` tranche, le résumé ne devine plus.
 
-    articles, erreur = veille.collect_rss(
-        object(), source, datetime.now(timezone.utc) - timedelta(days=1), set())
+    Le flux `getcurrent` obligeait à chercher « item 1.05 » dans un résumé : « EPS $1.05 par
+    action » et « no material cybersecurity incident » demandaient des règles de texte. La
+    recherche plein texte rend une liste de dépôts, et `items` dit lesquels déclarent
+    réellement la rubrique 1.05. Une entrée peut néanmoins ressortir parce qu'un **exhibit**
+    mentionne l'item : mesuré le 1er janvier 2027, le dépôt de Soluna Holdings du 17/12
+    (items 1.01, 3.02, 8.01, 9.01) apparaissait ainsi, et il doit sortir du lot.
+    """
+    jour = (datetime.now(timezone.utc) - timedelta(hours=6)).date().isoformat()
+
+    def depot(accession, societe, items, fichier="doc.htm", forme="8-K", type_fichier="8-K"):
+        return {"_id": f"{accession}:{fichier}",
+                "_source": {"ciks": ["0000000001"], "adsh": accession,
+                            "display_names": [f"{societe}  (CIK 0000000001)"],
+                            "file_date": jour, "form": forme,
+                            "file_type": type_fichier, "items": items}}
+
+    charge = {"hits": {"total": {"value": 4, "relation": "eq"}, "hits": [
+        depot("0000000001-26-000001", "Example Corp", ["1.05"]),
+        depot("0000000001-26-000002", "EPS Corp", ["2.02"]),
+        depot("0000000001-26-000003", "Negation Corp", ["2.02"]),
+        depot("0000000001-26-000004", "Exhibit Corp", ["1.01", "9.01"],
+              fichier="ex10-1.htm", type_fichier="EX-10.1"),
+    ]}}
+
+    class Reponse:
+        status_code = 200
+        url = veille.EDGAR_RECHERCHE
+
+        def raise_for_status(self):
+            return None
+
+        def iter_content(self, chunk_size=1):
+            return iter([json.dumps(charge).encode("utf-8")])
+
+        def close(self):
+            return None
+
+    class Session:
+        def get(self, url, timeout=None, headers=None, stream=None, **kwargs):
+            return Reponse()
+
+    articles, erreur = veille.collect_edgar_item_105(
+        Session(), datetime.now(timezone.utc) - timedelta(days=1))
 
     assert erreur is None
-    titres = {a.title.split(" (")[0] for a in articles}
-    assert titres == {"8-K - Example Corp", "8-K - Fourth Corp", "8-K - Sixth Corp",
-                      "8-K - Eighth Corp"}
-    assert all(a.incident_officiel for a in articles)
-    assert all("2.02" not in a.detail for a in articles)
+    assert [a.title.split(" — ")[0] for a in articles] == ["Example Corp"]
+    assert articles[0].source == veille.SOURCE_EDGAR
+    assert articles[0].incident_officiel
+    assert "Items" not in articles[0].detail and "EX-10.1" not in articles[0].detail
 
 
 def test_un_doublon_de_lien_ne_perd_pas_le_drapeau_officiel():

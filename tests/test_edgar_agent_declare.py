@@ -216,9 +216,13 @@ def test_un_403_ordinaire_reste_un_http_403():
     assert veille._raison_courte(erreur) == "HTTP 403"
 
 
-def test_la_source_du_moteur_vise_bien_l_hote_declare():
-    """Garde-fou : la source EDGAR du moteur est couverte par la règle, sans entrée dédiée."""
-    source = next(s for s in veille.RSS_SOURCES if s["name"] == "SEC EDGAR 8-K (Item 1.05)")
+def test_les_deux_hotes_de_la_source_edgar_sont_couverts():
+    """Garde-fou : la recherche et les Archives de la SEC sont derrière la règle déclarée."""
+    url = veille._url_recherche_edgar(
+        veille.datetime(2026, 12, 25, tzinfo=veille.timezone.utc),
+        veille.datetime(2027, 1, 1, tzinfo=veille.timezone.utc))
 
-    assert veille._hote_agent_declare(veille.urlsplit(source["url"]).hostname or "")
-    assert "count=100" in source["url"]
+    assert veille._hote_agent_declare(veille.urlsplit(url).hostname or "")
+    assert "efts.sec.gov" in url and "8-K" in url and "startdt=2026-12-25" in url
+    assert veille._hote_agent_declare(
+        veille.urlsplit(veille.SOURCE_LINKS[veille.SOURCE_EDGAR]).hostname or "")
