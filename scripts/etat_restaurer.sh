@@ -4,7 +4,7 @@
 # plutôt que de repartir d'une base vide qui écraserait l'historique à la sauvegarde.
 set -euo pipefail
 BRANCHE="${ETAT_BRANCHE:-data}"
-FICHIERS=(seen.json stats.db kev_cache.json ssvc_cache.json alertes_envoyees.json alertes_en_attente.json alertes_publiees.json metasploit_cache.json vuldb_seen.json derniere_veille.json)
+FICHIERS=(seen.json stats.db kev_cache.json ssvc_cache.json alertes_envoyees.json alertes_en_attente.json alertes_publiees.json metasploit_cache.json vuldb_seen.json derniere_veille.json state/publications.json)
 # L'archive des rapports est un dossier : la page sociale du jour relit ses trois fichiers.
 DOSSIERS=(archive)
 
@@ -27,6 +27,7 @@ esac
 git fetch --quiet --depth=1 origin "$BRANCHE"
 for f in "${FICHIERS[@]}"; do
   if git cat-file -e "FETCH_HEAD:$f" 2>/dev/null; then
+    mkdir -p "$(dirname "$f")"
     git cat-file blob "FETCH_HEAD:$f" > "$f"
     echo "Restauré : $f"
   fi
