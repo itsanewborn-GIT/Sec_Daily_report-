@@ -333,6 +333,26 @@ _FEED_ACCEPT = ("application/rss+xml, application/atom+xml, application/xml;q=0.
 # connexion) alors qu'ils acceptent un agent de lecteur de flux.
 FEED_READER_UA = "SecDailyBrief/1.0 (+https://github.com/itsanewborn-GIT/Sec_Daily_report-)"
 
+#: Hôtes qui refusent un client qui ne **déclare** pas son trafic dans son `User-Agent`.
+#: Mesuré le 1er janvier 2027 sur `www.sec.gov/cgi-bin/browse-edgar` : `python-requests` → 403,
+#: `Python-urllib` → 403, une chaîne `Mozilla/5.0 … Chrome/122` → 403 (« Your Request
+#: Originates from an Undeclared Automated Tool »), et l'ajout de l'URL du projet — la forme que
+#: recommande la RFC 9110 — ramène le 403 : `SecDailyBrief/1.0 (+https://github.com/…)` est
+#: refusé là où `SecDailyBrief/1.0 (contact@exemple.be)` répond 200. Nom du logiciel et adresse
+#: électronique, donc, et rien d'autre. L'hôte et ses sous-domaines (`efts.sec.gov`) suivent la
+#: même règle. Contourner ce filtre (rotation d'IP, agent de navigateur aléatoire) est exclu par
+#: `SECURITY.md` : se déclarer est la correction, se masquer serait l'incident.
+HOTES_AGENT_DECLARE = ("sec.gov",)
+
+#: Version annoncée par l'agent déclaré. Le contact ne vit pas ici : il vient de la
+#: configuration de l'utilisateur, jamais d'un fichier suivi (règle n° 7 de la release).
+AGENT_DECLARE_VERSION = "1.0"
+
+#: Un contact recevable : une adresse électronique seule, sans espace, sans parenthèse et sans
+#: URL. Un agent qui porte autre chose est refusé par la SEC, donc ne pas le construire.
+_RE_CONTACT_AGENT = re.compile(
+    r"[^()<>@\s,;:/\\]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,}")
+
 #: Un 429 ou une panne serveur ne se corrige pas en changeant d'agent : réessayer sous un autre
 #: nom multiplie les requêtes et aggrave le dépassement de quota. Ces codes remontent tels quels.
 _PAS_DE_REPLI = frozenset({429, 500, 502, 503, 504})
@@ -3590,6 +3610,57 @@ class _RetryAvecGigue(Retry):
         super().sleep(response)
 
 
+def _hote_agent_declare(hote: str) -> bool:
+    """Vrai si cet hôte exige un agent qui se déclare — lui ou l'un de ses sous-domaines.
+
+    Comparaison sur des étiquettes entières : `sec.gov` couvre `www.sec.gov` et `efts.sec.gov`,
+    pas `notsec.gov.example`. Un hôte vide ne déclenche rien.
+    """
+    hote = (hote or "").strip().lower().rstrip(".")
+    return any(hote == racine or hote.endswith("." + racine)
+               for racine in HOTES_AGENT_DECLARE)
+
+
+def contact_declare() -> str | None:
+    """Le contact que l'agent peut déclarer, ou None : jamais une adresse inventée.
+
+    `EMAIL_USER` est déjà remis au moteur par le lanceur (tube du processus enfant, puis
+    environnement en CI) : déclarer cette adresse n'ajoute aucune saisie et ne met aucune
+    donnée personnelle dans un fichier suivi. Une valeur vide, une URL ou une chaîne qui n'est
+    pas une adresse sont écartées : un agent qui déclare n'importe quoi est refusé, donc
+    autant ne rien déclarer et le dire.
+    """
+    brut = _secret("EMAIL_USER").strip()
+    return brut if _RE_CONTACT_AGENT.fullmatch(brut) else None
+
+
+def agent_declare() -> str | None:
+    """`SecDailyBrief/1.0 (adresse)` : le nom du logiciel et un contact, et rien d'autre.
+
+    Aucune URL dans cet agent : la forme recommandée par la RFC 9110 (`(+https://…)`) est
+    précisément celle que la SEC refuse. Sans contact vérifiable, None — le moteur journalise
+    alors l'absence au lieu d'essayer un second agent.
+    """
+    contact = contact_declare()
+    if not contact:
+        return None
+    return f"SecDailyBrief/{AGENT_DECLARE_VERSION} ({contact})"
+
+
+def _entetes_agent_declare(url: str) -> dict[str, str] | None:
+    """En-têtes à envoyer à cette URL si son hôte exige une déclaration, sinon None.
+
+    Les autres hôtes ne voient rien changer : l'identité envoyée aux 190 flux reste celle de
+    `create_session()`, et la SEC est le seul service à recevoir un agent qui se nomme.
+    """
+    if not _hote_agent_declare(urlsplit(url).hostname or ""):
+        return None
+    agent = agent_declare()
+    if agent is None:
+        return {"Accept": _FEED_ACCEPT}
+    return {"Accept": _FEED_ACCEPT, "User-Agent": agent}
+
+
 def create_session() -> requests.Session:
     session = requests.Session()
     retry = _RetryAvecGigue(
@@ -3649,9 +3720,20 @@ def _raison_courte(exc: Exception) -> str:
     texte = str(exc)
     if isinstance(exc, BudgetCollecteEpulse):
         return "budget de collecte epuise"
-    code = re.search(r"(?:too many|status code|HTTP)\s*(\d{3})", texte, re.IGNORECASE)
-    if code:
-        return f"HTTP {code.group(1)}"
+    # Un même code peut s'écrire « HTTP 403 », « status code 403 » ou « 403 Client Error:
+    # Forbidden for url: … ». Les deux formes sont donc lues avant de décider.
+    trouve = (re.search(r"(?:too many|status code|HTTP)\s*(\d{3})", texte, re.IGNORECASE)
+              or re.search(r"\b(4\d\d|5\d\d)\b", texte))
+    if trouve:
+        code = trouve.group(1)
+        # Un 403 de la SEC n'est pas une panne réseau, c'est une déclaration manquante ou
+        # refusée : le compter comme une « reprise » ferait chercher au mauvais endroit.
+        # Mesuré : l'agent de navigateur imité et l'URL du projet sont refusés ; seul
+        # « nom du logiciel + contact » passe.
+        if code == "403" and "sec.gov" in texte.lower():
+            return ("403 SEC : outil non déclaré" if contact_declare() is None
+                    else "403 SEC : agent déclaré refusé")
+        return f"HTTP {code}"
     if "Timeout" in nom or "timed out" in texte:
         return "délai dépassé"
     if "SSLError" in nom or "certificate" in texte:
@@ -3660,9 +3742,6 @@ def _raison_courte(exc: Exception) -> str:
         return "injoignable"
     if "TooManyRedirects" in nom:
         return "redirections en boucle"
-    code = re.search(r"\b(4\d\d|5\d\d)\b", texte)
-    if code:
-        return f"HTTP {code.group(1)}"
     if isinstance(exc, (ValueError, json.JSONDecodeError)):
         return "flux illisible"
     return nom
@@ -3824,6 +3903,18 @@ def _decoder_texte(donnees: bytes, encodage: str | None) -> str:
     return donnees.decode("utf-8", "replace")
 
 
+def _essai_declare(session, url: str, entetes: dict[str, str], plafond: int | None):
+    """Un seul GET sous les en-têtes donnés, corps borné, puis fermé. Aucun repli.
+
+    Le repli d'agent appartient aux hôtes ordinaires : sur un hôte qui exige une déclaration,
+    une seconde tentative sous un autre nom est refusée d'avance et ne servirait qu'à doubler
+    les requêtes.
+    """
+    reponse = _get_publique(session, url, timeout=TIMEOUT, stream=True, headers=entetes)
+    _verifier(reponse)
+    return CorpsLu(str(getattr(reponse, "url", "") or ""), _corps_borne(reponse, plafond))
+
+
 def fetch_feed(session: requests.Session, url: str, reader_only: bool = False,
                plafond: int | None = None):
     """Récupère un flux borné, avec une seconde tentative sous un agent de lecteur.
@@ -3837,7 +3928,20 @@ def fetch_feed(session: requests.Session, url: str, reader_only: bool = False,
     d'un flux, cas où aucune exception n'est levée et où le repli ne se déclencherait pas.
 
     `plafond` est le plafond de lecture de cette source ; None garde `TAILLE_MAX_REPONSE`.
+
+    Un hôte de `HOTES_AGENT_DECLARE` fait exception : il reçoit un seul essai, sous l'agent
+    qui se nomme (`agent_declare()`), et aucun repli. Mesuré le 1er janvier 2027 : la SEC
+    refuse l'agent de lecteur autant que le navigateur imité, donc les deux replis ne
+    faisaient que doubler les requêtes en retardant le diagnostic. `reader_only` y est sans
+    effet : l'agent envoyé reste celui qui se déclare.
     """
+    entetes_declares = _entetes_agent_declare(url)
+    if entetes_declares is not None:
+        if "User-Agent" not in entetes_declares:
+            log.warning("%s: aucun contact à déclarer (EMAIL_USER absent) ; cet hôte refuse "
+                        "les outils non déclarés et répondra probablement 403",
+                        urlsplit(url).hostname or url)
+        return _essai_declare(session, url, entetes_declares, plafond)
     if reader_only:
         response = _get_publique(
             session, url, timeout=TIMEOUT, stream=True,
