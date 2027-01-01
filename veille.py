@@ -3656,6 +3656,10 @@ def contact_declare() -> str | None:
     return brut if _RE_CONTACT_AGENT.fullmatch(brut) else None
 
 
+#: Nom du logiciel dans l'agent déclaré ; séparé pour pouvoir le citer sans le contact.
+AGENT_PRODUIT = "SecDailyBrief"
+
+
 def agent_declare() -> str | None:
     """`SecDailyBrief/1.0 (adresse)` : le nom du logiciel et un contact, et rien d'autre.
 
@@ -3666,7 +3670,7 @@ def agent_declare() -> str | None:
     contact = contact_declare()
     if not contact:
         return None
-    return f"SecDailyBrief/{AGENT_DECLARE_VERSION} ({contact})"
+    return f"{AGENT_PRODUIT}/{AGENT_DECLARE_VERSION} ({contact})"
 
 
 def _entetes_agent_declare(url: str, accept: str | None = None) -> dict[str, str] | None:
@@ -12239,6 +12243,57 @@ def main_vuldb() -> int:
     return code
 
 
+def _jours_essai_edgar(arguments: list[str]) -> int:
+    """Nombre de jours demandé après ``--essai-edgar``, ou la fenêtre par défaut.
+
+    L'option est nue (`--essai-edgar`) ou suivie d'un entier. Un argument qui n'est pas un
+    entier est refusé plutôt qu'ignoré : un essai qui lit silencieusement une autre fenêtre
+    que celle demandée ferait douter du moteur, pas de la ligne de commande.
+    """
+    if "--essai-edgar" not in arguments:
+        return EDGAR_DAYS
+    reste = arguments[arguments.index("--essai-edgar") + 1:]
+    if not reste:
+        return EDGAR_DAYS
+    try:
+        jours = int(reste[0])
+    except ValueError:
+        raise SystemExit("--essai-edgar attend un nombre de jours, par exemple : "
+                         "--essai-edgar 7") from None
+    if not 1 <= jours <= 365:
+        raise SystemExit("--essai-edgar attend un nombre de jours entre 1 et 365")
+    return jours
+
+
+def main_essai_edgar(jours: int | None = None,
+                     session: requests.Session | None = None) -> int:
+    """Entrée du mode ``--essai-edgar`` : le collecteur SEC seul, sans rien écrire.
+
+    Mesure un doute précis — « la source EDGAR répond-elle, avec cet agent ? » — sans
+    configuration SMTP, sans base, sans verrou et sans toucher à l'état : c'est une lecture,
+    pas un passage de veille. Le plancher `EDGAR_DAYS` s'applique comme ailleurs : un essai
+    ne ment pas sur la fenêtre qu'un vrai passage lirait.
+    """
+    fenetre = EDGAR_DAYS if jours is None else jours
+    maintenant = datetime.now(timezone.utc)
+    depuis = maintenant - timedelta(days=fenetre)
+    # L'adresse de contact est une donnée personnelle : elle n'est pas imprimée, seule sa
+    # présence est dite. Un essai lancé depuis la CI écrirait sinon l'adresse dans un journal
+    # public, alors que l'en-tête HTTP, lui, ne sort que vers la SEC.
+    if agent_declare() is None:
+        print("agent déclaré  : aucun contact (EMAIL_USER absent) — repli sur le lecteur de flux")
+    else:
+        print(f"agent déclaré  : {AGENT_PRODUIT}/{AGENT_DECLARE_VERSION} (contact déclaré : oui)")
+    print(f"fenêtre        : {depuis:%Y-%m-%d} → {maintenant:%Y-%m-%d} ({fenetre} j)")
+    articles, erreur = collect_edgar_item_105(session or create_session(), depuis)
+    print(f"erreur         : {erreur or 'aucune'}")
+    print(f"dépôts retenus : {len(articles)}")
+    for article in articles:
+        print(f"  · {article.date:%Y-%m-%d} — {article.title}")
+        print(f"    {article.link}")
+    return 0 if erreur is None else 1
+
+
 if __name__ == "__main__":
     if "--check-feeds" in sys.argv:
         sys.exit(check_feeds())
@@ -12246,6 +12301,8 @@ if __name__ == "__main__":
         sys.exit(check_country_links())
     if "--vuldb" in sys.argv[1:]:
         sys.exit(main_vuldb())
+    if "--essai-edgar" in sys.argv[1:]:
+        sys.exit(main_essai_edgar(_jours_essai_edgar(sys.argv[1:])))
     if PREVIEW:
         # La copie jetable doit exister avant l'ouverture de la base : main() la lit d'entrée.
         with _preview_state():
