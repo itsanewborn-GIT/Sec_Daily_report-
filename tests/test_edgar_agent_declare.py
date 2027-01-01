@@ -14,6 +14,7 @@ l'URL du projet.
 from __future__ import annotations
 
 import logging
+import re
 
 import pytest
 
@@ -179,7 +180,8 @@ def test_l_absence_de_contact_est_journalisee(sans_contact, caplog):
             veille.fetch_feed(Session(codes=(403,)), SEC_URL)
 
     assert "aucun contact à déclarer" in caplog.text
-    assert "www.sec.gov" in caplog.text
+    # L'hôte de la SEC est nommé dans le journal : on cherche le nom, pas une URL à sous-chaîne.
+    assert re.search(r"www\.sec\.gov", caplog.text)
 
 
 def test_un_403_ailleurs_garde_le_repli_d_agent():
@@ -199,6 +201,15 @@ def test_la_raison_courte_nomme_le_403_de_la_sec(sans_contact):
         f"403 Client Error: Forbidden for url: {SEC_URL}", response=Reponse(403, SEC_URL))
 
     assert veille._raison_courte(erreur) == "403 SEC : outil non déclaré"
+
+
+def test_un_hote_qui_contient_sec_gov_ne_passe_pas_pour_la_sec():
+    """« sec.gov » cherché dans la phrase classerait `notsec.gov.example` comme la SEC."""
+    erreur = veille.requests.HTTPError(
+        "403 Client Error: Forbidden for url: https://notsec.gov.example/feed/")
+
+    assert veille._raison_courte(erreur) == "HTTP 403"
+    assert veille._hotes_cites(str(erreur)) == ["notsec.gov.example"]
 
 
 def test_la_raison_courte_distingue_une_declaration_refusee(contact):
@@ -222,7 +233,8 @@ def test_les_deux_hotes_de_la_source_edgar_sont_couverts():
         veille.datetime(2026, 12, 25, tzinfo=veille.timezone.utc),
         veille.datetime(2027, 1, 1, tzinfo=veille.timezone.utc))
 
+    assert veille.urlsplit(url).hostname == "efts.sec.gov"
     assert veille._hote_agent_declare(veille.urlsplit(url).hostname or "")
-    assert "efts.sec.gov" in url and "8-K" in url and "startdt=2026-12-25" in url
+    assert "8-K" in url and "startdt=2026-12-25" in url
     assert veille._hote_agent_declare(
         veille.urlsplit(veille.SOURCE_LINKS[veille.SOURCE_EDGAR]).hostname or "")

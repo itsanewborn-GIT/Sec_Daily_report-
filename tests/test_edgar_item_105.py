@@ -14,8 +14,6 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 
-import pytest
-
 import veille
 
 JOUR = (datetime.now(timezone.utc) - timedelta(hours=6)).date().isoformat()

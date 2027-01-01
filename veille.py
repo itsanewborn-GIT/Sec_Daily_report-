@@ -3732,6 +3732,25 @@ def analyse_badges(text: str, countries: tuple[str, ...] = ()) -> str:
     return " ".join(badges)
 
 
+_URL_CITEE = re.compile(r"https?://([^\s/'\"),\]]+)", re.IGNORECASE)
+
+
+def _hotes_cites(texte: str) -> list[str]:
+    """Hôtes des URL citées dans un message d'erreur, jamais une sous-chaîne cherchée à l'œil.
+
+    `requests` écrit « 403 Client Error: Forbidden for url: https://www.sec.gov/… », d'autres
+    bibliothèques seulement « HTTP 403 ». Chercher « sec.gov » dans la phrase classerait aussi
+    `https://notsec.gov.example/x` comme un refus de la SEC : l'hôte est donc extrait des URL
+    citées, puis comparé étiquette par étiquette par `_hote_agent_declare`.
+    """
+    hotes = []
+    for brut in _URL_CITEE.findall(texte or ""):
+        hote = urlsplit("//" + brut).hostname or ""
+        if hote:
+            hotes.append(hote)
+    return hotes
+
+
 def _raison_courte(exc: Exception) -> str:
     """Raison lisible d'un échec de source, pour la ligne « sources en erreur » du courriel.
 
@@ -3753,7 +3772,7 @@ def _raison_courte(exc: Exception) -> str:
         # refusée : le compter comme une « reprise » ferait chercher au mauvais endroit.
         # Mesuré : l'agent de navigateur imité et l'URL du projet sont refusés ; seul
         # « nom du logiciel + contact » passe.
-        if code == "403" and "sec.gov" in texte.lower():
+        if code == "403" and any(_hote_agent_declare(h) for h in _hotes_cites(texte)):
             return ("403 SEC : outil non déclaré" if contact_declare() is None
                     else "403 SEC : agent déclaré refusé")
         return f"HTTP {code}"
