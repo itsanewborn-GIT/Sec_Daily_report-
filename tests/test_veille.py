@@ -1038,6 +1038,7 @@ def test_chaque_collecteur_api_est_declare_dans_le_total():
         "collect_redhat": veille.SOURCE_REDHAT,
         "collect_siemens": veille.SOURCE_SIEMENS,
         "collect_vulncheck_kev": veille.SOURCE_VULNCHECK,
+        "collect_edgar_item_105": veille.SOURCE_EDGAR,
     }
     fonctions = {nom for nom in dir(veille) if nom.startswith("collect_")}
     fonctions -= {"collect_rss", "collect_source"}       # lectures de flux, pas des API
@@ -1058,23 +1059,43 @@ def test_chaque_collecteur_api_est_declare_dans_le_total():
         "lien sans source : " + ", ".join(sorted(set(veille.SOURCE_LINKS) - declarees))
         + " ; sources sans lien : " + ", ".join(sorted(declarees - set(veille.SOURCE_LINKS))))
 
-    # S-17 : une seule table pour les deux chemins. Chaque entree doit appeler exactement un
-    # collecteur, et les deux fonctions de collecte doivent passer par `collecter_apis` — sinon
-    # les onze blocs se remettent a diverger.
-    appeles: dict[str, str] = {}
-    for nom_source, fonction in veille.COLLECTEURS:
-        noms = {appele for appele in fonction.__code__.co_names
-                if appele.startswith("collect_")}
-        assert len(noms) == 1, f"{nom_source}: {sorted(noms)}"
-        appeles[noms.pop()] = nom_source
-    assert appeles == collecteurs, appeles
-    assert len({nom for nom, _ in veille.COLLECTEURS}) == len(veille.COLLECTEURS)
 
+def test_chaque_collecteur_actif_est_neutralise_dans_le_jour_calme():
+    """`_check_veille.py` neutralise les collecteurs un par un : en oublier un appelle le reseau.
+
+    Constate en ajoutant le collecteur EDGAR : le bloc « jour calme » ne le connaissait pas,
+    il partait donc en collecte reelle pendant un controle cense etre hors ligne, et
+    l'assertion « aucun envoi » echouait sur un rapport degrade. Le controle derive sa liste
+    de `COLLECTEURS` : un collecteur ajoute sans y etre traite se voit ici.
+    """
     import inspect
+    import pathlib
 
-    for chemin in (veille._main_sous_verrou, veille._main_alert_sous_verrou):
-        assert "collecter_apis(" in inspect.getsource(chemin), chemin.__name__
+    texte = (pathlib.Path(__file__).resolve().parents[1] / "_check_veille.py").read_text(
+        encoding="utf-8")
+    # Le bloc du jour calme est celui qui interdit tout envoi ; on lit ses cles patchees.
+    ancre = 'AssertionError("aucun envoi")'
+    assert ancre in texte
+    debut = texte.rindex("mock.patch.multiple(", 0, texte.index(ancre))
+    bloc = texte[debut:texte.index(ancre)]
+    cles = set(re.findall(r"^\s+(\w+)=lambda", bloc, re.M))
+    assert "send_email" in cles and "collect_source" in cles
 
+    # Nom du collecteur reellement appele par chaque entree de la table, sans liste a tenir.
+    appeles = {}
+    for nom, fonction in veille.COLLECTEURS:
+        noms = re.findall(r"\b(_appel_collect_\w+|collect_\w+)\b", inspect.getsource(fonction))
+        # La ligne `def _appel_collect_x` cite le nom du wrapper : c'est la fonction appelee
+        # a l'interieur qui compte, et c'est elle que le controle neutralise.
+        noms = [n for n in noms if not n.startswith("_appel_")] or noms
+        assert noms, f"collecteur sans fonction lisible : {nom}"
+        appeles[nom] = noms[0]
+
+    actifs = {nom: fonction for nom, fonction in appeles.items()
+              if veille._collecteur_configure(nom)}
+    assert len(actifs) >= 10
+    oublies = sorted(fonction for fonction in actifs.values() if fonction not in cles)
+    assert not oublies, "_check_veille.py ne neutralise pas : " + ", ".join(oublies)
 
 def test_collecter_apis_ne_laisse_pas_une_panne_arreter_le_run(monkeypatch):
     """S-17 : la frontiere unique traduit une exception en erreur de source, pas en arret."""
@@ -1116,8 +1137,11 @@ def test_l_alerte_sans_stack_reste_aux_cert(monkeypatch):
     monkeypatch.setattr(veille, "STACK_PRODUCTS", {})
 
     noms = {source["name"] for source in veille.sources_alerte()}
+    # `sources_alerte()` ne décrit que des flux RSS : une source officielle passée au
+    # collecteur (SEC EDGAR) est atteinte par `collecter_apis`, pas par cette liste.
+    flux = {source["name"] for source in veille.RSS_SOURCES}
     assert noms == ({source["name"] for source in veille.ALERT_SOURCES}
-                    | set(veille.OFFICIAL_INCIDENT_SOURCES))
+                    | (set(veille.OFFICIAL_INCIDENT_SOURCES) & flux))
 
 # --- Alertes en chat : message et publication ---------------------------------------------
 

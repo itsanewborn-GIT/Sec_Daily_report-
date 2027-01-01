@@ -40,7 +40,7 @@ from email.mime.text import MIMEText
 from email import policy as email_policy
 from email.utils import formatdate, make_msgid
 from pathlib import Path
-from urllib.parse import quote, quote_plus, urljoin, urlsplit
+from urllib.parse import quote, quote_plus, urlencode, urljoin, urlsplit
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -332,6 +332,26 @@ _FEED_ACCEPT = ("application/rss+xml, application/atom+xml, application/xml;q=0.
 # déclare navigateur sans en être un (Schneier, NVISO, Hackmageddon répondent 403 ou coupent la
 # connexion) alors qu'ils acceptent un agent de lecteur de flux.
 FEED_READER_UA = "SecDailyBrief/1.0 (+https://github.com/itsanewborn-GIT/Sec_Daily_report-)"
+
+#: Hôtes qui refusent un client qui ne **déclare** pas son trafic dans son `User-Agent`.
+#: Mesuré le 1er janvier 2027 sur `www.sec.gov/cgi-bin/browse-edgar` : `python-requests` → 403,
+#: `Python-urllib` → 403, une chaîne `Mozilla/5.0 … Chrome/122` → 403 (« Your Request
+#: Originates from an Undeclared Automated Tool »), et l'ajout de l'URL du projet — la forme que
+#: recommande la RFC 9110 — ramène le 403 : `SecDailyBrief/1.0 (+https://github.com/…)` est
+#: refusé là où `SecDailyBrief/1.0 (contact@exemple.be)` répond 200. Nom du logiciel et adresse
+#: électronique, donc, et rien d'autre. L'hôte et ses sous-domaines (`efts.sec.gov`) suivent la
+#: même règle. Contourner ce filtre (rotation d'IP, agent de navigateur aléatoire) est exclu par
+#: `SECURITY.md` : se déclarer est la correction, se masquer serait l'incident.
+HOTES_AGENT_DECLARE = ("sec.gov",)
+
+#: Version annoncée par l'agent déclaré. Le contact ne vit pas ici : il vient de la
+#: configuration de l'utilisateur, jamais d'un fichier suivi (règle n° 7 de la release).
+AGENT_DECLARE_VERSION = "1.0"
+
+#: Un contact recevable : une adresse électronique seule, sans espace, sans parenthèse et sans
+#: URL. Un agent qui porte autre chose est refusé par la SEC, donc ne pas le construire.
+_RE_CONTACT_AGENT = re.compile(
+    r"[^()<>@\s,;:/\\]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,}")
 
 #: Un 429 ou une panne serveur ne se corrige pas en changeant d'agent : réessayer sous un autre
 #: nom multiplie les requêtes et aggrave le dépassement de quota. Ces codes remontent tels quels.
@@ -1812,6 +1832,28 @@ SOURCE_NVD = "NVD (éditeurs)"
 SOURCE_METASPLOIT = "Metasploit (CVE armées)"
 SOURCE_SIEMENS = "Siemens ProductCERT"
 SIEMENS_CSAF = "https://cert-portal.siemens.com/productcert/csaf/ssa-feed-tlp-white.json"
+# SEC EDGAR, Item 1.05 des formulaires 8-K : la divulgation officielle d'un incident matériel
+# de cybersécurité. Le flux `getcurrent` ne sert que les dépôts les plus récents — 100 entrées
+# couvrent 1 h 28, mesuré le 1er janvier 2027 — donc un passage quotidien y perdait tout dépôt
+# publié en dehors de cette heure. La recherche plein texte d'EDGAR accepte, elle, une plage de
+# dates et rend les dépôts qui citent l'item.
+SOURCE_EDGAR = "SEC EDGAR 8-K (Item 1.05)"
+EDGAR_RECHERCHE = "https://efts.sec.gov/LATEST/search-index"
+#: Document principal d'un dépôt : la page qu'un lecteur peut ouvrir.
+EDGAR_ARCHIVES = "https://www.sec.gov/Archives/edgar/data/{cik}/{accession}/{fichier}"
+EDGAR_LIEN = "https://www.sec.gov/edgar/search/"
+#: Fenêtre propre du collecteur : celle du rapport (27 h) manquerait un dépôt du samedi quand
+#: le passage du lundi tourne. La déduplication par lien empêche la redite d'un jour sur
+#: l'autre, donc une fenêtre large ne coûte que des requêtes, pas des doublons.
+EDGAR_DAYS = _env_int("EDGAR_DAYS", 7, 1)
+#: Plafond de dépôts retenus par passage : la recherche rend 39 mentions d'`Item 1.05` sur une
+#: année entière (mesure du 1er janvier 2027), donc cent laisse une marge très large.
+EDGAR_MAX_DEPOTES = 100
+#: Plafond de requêtes par passage : la recherche pagine par cent, donc dix pages couvrent
+#: mille dépôts. Ce plafond-ci est aussi la garde contre un service qui resservirait la même
+#: page : sans lui, `from` avancerait sans que le compte de dépôts change, et la boucle ne
+#: s'arrêterait jamais. La SEC plafonne à 10 requêtes/s.
+EDGAR_MAX_REQUETES = 10
 SOURCE_GCP = "GCP (bulletins)"
 SOURCE_ORCA = "Orca AI Incident Archive"
 ORCA_REPOSITORY = "https://github.com/Continuum-AI-Corp/Orca-AI-Incident-Archive"
@@ -1862,7 +1904,7 @@ EXTRA_SOURCE_NAMES = (
     SOURCE_RANSOMLOOK, SOURCE_RANSOMFEED, SOURCE_HIBP, SOURCE_MALWAREBAZAAR, SOURCE_OTX,
     SOURCE_EUVD, SOURCE_VULDB, SOURCE_REDHAT, SOURCE_NVD,
     SOURCE_METASPLOIT,
-    SOURCE_GCP, SOURCE_SIEMENS, SOURCE_VULNCHECK,
+    SOURCE_GCP, SOURCE_SIEMENS, SOURCE_VULNCHECK, SOURCE_EDGAR,
 )
 EXTRA_SOURCES = len(EXTRA_SOURCE_NAMES)
 REGISTRES_EXPLOITATION = frozenset({SOURCE_KEV, SOURCE_VULNCHECK, SOURCE_EUVD})
@@ -2053,7 +2095,6 @@ RSS_SOURCES = [
     {"name": "VulnCheck", "url": "https://www.vulncheck.com/feed/blog/atom.xml", "category": INTEL},
     {"name": "Google Security Blog", "url": "https://blog.google/innovation-and-ai/technology/safety-security/rss/", "category": INTEL},
     {"name": "OpenAI News", "url": "https://openai.com/news/rss.xml", "category": INTEL, "filter": True, "max": 20},
-    {"name": "SEC EDGAR 8-K (Item 1.05)", "url": "https://www.sec.gov/cgi-bin/browse-edgar?company=&CIK=&type=8-K&owner=include&count=100&action=getcurrent&output=atom", "category": INTEL, "require_any_texte": ("item 1.05", "items 1.05", "material cybersecurity incident"), "max": 10},
     {"name": "VirusTotal Blog", "url": "https://blog.virustotal.com/feeds/posts/default", "category": INTEL},
     # Mandiant a rejoint Google Cloud : mandiant.com redirige, le flux vit chez FeedBurner.
     {"name": "Mandiant (GTIG)", "url": "https://feeds.feedburner.com/threatintelligence/pvexyqv7v0v", "category": INTEL},
@@ -2273,6 +2314,7 @@ SOURCE_LINKS[SOURCE_NVD] = "https://nvd.nist.gov/"
 SOURCE_LINKS[SOURCE_METASPLOIT] = "https://www.metasploit.com/"
 SOURCE_LINKS[SOURCE_GCP] = "https://docs.cloud.google.com/support/bulletins"
 SOURCE_LINKS[SOURCE_SIEMENS] = "https://cert-portal.siemens.com/productcert/"
+SOURCE_LINKS[SOURCE_EDGAR] = EDGAR_LIEN
 SOURCE_LINKS[SOURCE_VULNCHECK] = "https://www.vulncheck.com/kev"
 # Quatre sources vivent chez feedburner : le lien affiche doit mener a leur site, pas a celui
 # de The Hacker News (« feeds.feedburner.com » ne dit pas qui publie).
@@ -3590,6 +3632,58 @@ class _RetryAvecGigue(Retry):
         super().sleep(response)
 
 
+def _hote_agent_declare(hote: str) -> bool:
+    """Vrai si cet hôte exige un agent qui se déclare — lui ou l'un de ses sous-domaines.
+
+    Comparaison sur des étiquettes entières : `sec.gov` couvre `www.sec.gov` et `efts.sec.gov`,
+    pas `notsec.gov.example`. Un hôte vide ne déclenche rien.
+    """
+    hote = (hote or "").strip().lower().rstrip(".")
+    return any(hote == racine or hote.endswith("." + racine)
+               for racine in HOTES_AGENT_DECLARE)
+
+
+def contact_declare() -> str | None:
+    """Le contact que l'agent peut déclarer, ou None : jamais une adresse inventée.
+
+    `EMAIL_USER` est déjà remis au moteur par le lanceur (tube du processus enfant, puis
+    environnement en CI) : déclarer cette adresse n'ajoute aucune saisie et ne met aucune
+    donnée personnelle dans un fichier suivi. Une valeur vide, une URL ou une chaîne qui n'est
+    pas une adresse sont écartées : un agent qui déclare n'importe quoi est refusé, donc
+    autant ne rien déclarer et le dire.
+    """
+    brut = _secret("EMAIL_USER").strip()
+    return brut if _RE_CONTACT_AGENT.fullmatch(brut) else None
+
+
+def agent_declare() -> str | None:
+    """`SecDailyBrief/1.0 (adresse)` : le nom du logiciel et un contact, et rien d'autre.
+
+    Aucune URL dans cet agent : la forme recommandée par la RFC 9110 (`(+https://…)`) est
+    précisément celle que la SEC refuse. Sans contact vérifiable, None — le moteur journalise
+    alors l'absence au lieu d'essayer un second agent.
+    """
+    contact = contact_declare()
+    if not contact:
+        return None
+    return f"SecDailyBrief/{AGENT_DECLARE_VERSION} ({contact})"
+
+
+def _entetes_agent_declare(url: str, accept: str | None = None) -> dict[str, str] | None:
+    """En-têtes à envoyer à cette URL si son hôte exige une déclaration, sinon None.
+
+    Les autres hôtes ne voient rien changer : l'identité envoyée aux flux RSS reste celle de
+    `create_session()`, et la SEC est le seul service à recevoir un agent qui se nomme.
+    `accept` permet au collecteur EDGAR de demander du JSON sous le même agent déclaré.
+    """
+    if not _hote_agent_declare(urlsplit(url).hostname or ""):
+        return None
+    agent = agent_declare()
+    if agent is None:
+        return {"Accept": accept or _FEED_ACCEPT}
+    return {"Accept": accept or _FEED_ACCEPT, "User-Agent": agent}
+
+
 def create_session() -> requests.Session:
     session = requests.Session()
     retry = _RetryAvecGigue(
@@ -3638,6 +3732,25 @@ def analyse_badges(text: str, countries: tuple[str, ...] = ()) -> str:
     return " ".join(badges)
 
 
+_URL_CITEE = re.compile(r"https?://([^\s/'\"),\]]+)", re.IGNORECASE)
+
+
+def _hotes_cites(texte: str) -> list[str]:
+    """Hôtes des URL citées dans un message d'erreur, jamais une sous-chaîne cherchée à l'œil.
+
+    `requests` écrit « 403 Client Error: Forbidden for url: https://www.sec.gov/… », d'autres
+    bibliothèques seulement « HTTP 403 ». Chercher « sec.gov » dans la phrase classerait aussi
+    `https://notsec.gov.example/x` comme un refus de la SEC : l'hôte est donc extrait des URL
+    citées, puis comparé étiquette par étiquette par `_hote_agent_declare`.
+    """
+    hotes = []
+    for brut in _URL_CITEE.findall(texte or ""):
+        hote = urlsplit("//" + brut).hostname or ""
+        if hote:
+            hotes.append(hote)
+    return hotes
+
+
 def _raison_courte(exc: Exception) -> str:
     """Raison lisible d'un échec de source, pour la ligne « sources en erreur » du courriel.
 
@@ -3649,9 +3762,20 @@ def _raison_courte(exc: Exception) -> str:
     texte = str(exc)
     if isinstance(exc, BudgetCollecteEpulse):
         return "budget de collecte epuise"
-    code = re.search(r"(?:too many|status code|HTTP)\s*(\d{3})", texte, re.IGNORECASE)
-    if code:
-        return f"HTTP {code.group(1)}"
+    # Un même code peut s'écrire « HTTP 403 », « status code 403 » ou « 403 Client Error:
+    # Forbidden for url: … ». Les deux formes sont donc lues avant de décider.
+    trouve = (re.search(r"(?:too many|status code|HTTP)\s*(\d{3})", texte, re.IGNORECASE)
+              or re.search(r"\b(4\d\d|5\d\d)\b", texte))
+    if trouve:
+        code = trouve.group(1)
+        # Un 403 de la SEC n'est pas une panne réseau, c'est une déclaration manquante ou
+        # refusée : le compter comme une « reprise » ferait chercher au mauvais endroit.
+        # Mesuré : l'agent de navigateur imité et l'URL du projet sont refusés ; seul
+        # « nom du logiciel + contact » passe.
+        if code == "403" and any(_hote_agent_declare(h) for h in _hotes_cites(texte)):
+            return ("403 SEC : outil non déclaré" if contact_declare() is None
+                    else "403 SEC : agent déclaré refusé")
+        return f"HTTP {code}"
     if "Timeout" in nom or "timed out" in texte:
         return "délai dépassé"
     if "SSLError" in nom or "certificate" in texte:
@@ -3660,9 +3784,6 @@ def _raison_courte(exc: Exception) -> str:
         return "injoignable"
     if "TooManyRedirects" in nom:
         return "redirections en boucle"
-    code = re.search(r"\b(4\d\d|5\d\d)\b", texte)
-    if code:
-        return f"HTTP {code.group(1)}"
     if isinstance(exc, (ValueError, json.JSONDecodeError)):
         return "flux illisible"
     return nom
@@ -3824,6 +3945,18 @@ def _decoder_texte(donnees: bytes, encodage: str | None) -> str:
     return donnees.decode("utf-8", "replace")
 
 
+def _essai_declare(session, url: str, entetes: dict[str, str], plafond: int | None):
+    """Un seul GET sous les en-têtes donnés, corps borné, puis fermé. Aucun repli.
+
+    Le repli d'agent appartient aux hôtes ordinaires : sur un hôte qui exige une déclaration,
+    une seconde tentative sous un autre nom est refusée d'avance et ne servirait qu'à doubler
+    les requêtes.
+    """
+    reponse = _get_publique(session, url, timeout=TIMEOUT, stream=True, headers=entetes)
+    _verifier(reponse)
+    return CorpsLu(str(getattr(reponse, "url", "") or ""), _corps_borne(reponse, plafond))
+
+
 def fetch_feed(session: requests.Session, url: str, reader_only: bool = False,
                plafond: int | None = None):
     """Récupère un flux borné, avec une seconde tentative sous un agent de lecteur.
@@ -3837,7 +3970,20 @@ def fetch_feed(session: requests.Session, url: str, reader_only: bool = False,
     d'un flux, cas où aucune exception n'est levée et où le repli ne se déclencherait pas.
 
     `plafond` est le plafond de lecture de cette source ; None garde `TAILLE_MAX_REPONSE`.
+
+    Un hôte de `HOTES_AGENT_DECLARE` fait exception : il reçoit un seul essai, sous l'agent
+    qui se nomme (`agent_declare()`), et aucun repli. Mesuré le 1er janvier 2027 : la SEC
+    refuse l'agent de lecteur autant que le navigateur imité, donc les deux replis ne
+    faisaient que doubler les requêtes en retardant le diagnostic. `reader_only` y est sans
+    effet : l'agent envoyé reste celui qui se déclare.
     """
+    entetes_declares = _entetes_agent_declare(url)
+    if entetes_declares is not None:
+        if "User-Agent" not in entetes_declares:
+            log.warning("%s: aucun contact à déclarer (EMAIL_USER absent) ; cet hôte refuse "
+                        "les outils non déclarés et répondra probablement 403",
+                        urlsplit(url).hostname or url)
+        return _essai_declare(session, url, entetes_declares, plafond)
     if reader_only:
         response = _get_publique(
             session, url, timeout=TIMEOUT, stream=True,
@@ -5251,6 +5397,202 @@ def collect_siemens(session: requests.Session, since: datetime):
             signaux_texte=signaux,
         ))
     log.info("%s: %d articles", SOURCE_SIEMENS, len(articles))
+    return articles, None
+
+
+def _url_recherche_edgar(depuis: datetime, jusqu_a: datetime, depuis_index: int = 0) -> str:
+    """URL de la recherche plein texte d'EDGAR pour `[depuis, jusqu_a]`, page à `depuis_index`.
+
+    La recherche accepte une plage de dates et le type de formulaire : c'est la seule sortie
+    d'EDGAR qui rende les dépôts d'une période. `getcurrent` ne sert que les plus récents.
+    """
+    # `quote_via=quote` : `urlencode` seul écrit l'espace en `+`, et la recherche répond alors
+    # 500 (mesuré : 500 avec `q=%22Item+1.05%22`, 200 avec `q=%22Item%201.05%22`).
+    parametres = urlencode({
+        "q": '"Item 1.05"',
+        "forms": "8-K",
+        "dateRange": "custom",
+        "startdt": depuis.date().isoformat(),
+        "enddt": jusqu_a.date().isoformat(),
+        # 100 est le maximum servi par la recherche ; `from` pagine au-delà.
+        "hits": "100",
+        "from": str(depuis_index),
+    }, quote_via=quote)
+    return f"{EDGAR_RECHERCHE}?{parametres}"
+
+
+def _total_edgar(hits: dict) -> int:
+    """Nombre total de résultats : entier dans l'ancien index, objet `{"value": …}` depuis.
+
+    Mesure du 1er janvier 2027 : `hits.total` vaut `{"value": 6, "relation": "eq"}`. Lire
+    `.get("total")` comme un entier rendait zéro, donc la pagination s'arrêtait sur un chiffre
+    faux — un index qui change de forme ne doit pas se traduire par « aucun dépôt ».
+    """
+    total = hits.get("total") if isinstance(hits, dict) else None
+    if isinstance(total, dict):
+        total = total.get("value")
+    try:
+        return max(0, int(total))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _societe_edgar(source: dict) -> str:
+    """Nom de la société déposante, sans la queue `(CIK …)` que la recherche ajoute."""
+    noms = source.get("display_names")
+    if isinstance(noms, list) and noms:
+        nom = re.sub(r"\s*\(CIK\s*\d+\)\s*$", "", str(noms[0])).strip()
+        return nom or str(noms[0]).strip()
+    ciks = source.get("ciks")
+    if isinstance(ciks, list) and ciks:
+        return f"CIK {ciks[0]}"
+    return "SEC EDGAR"
+
+
+def _depot_edgar(hit) -> dict | None:
+    """Un dépôt retenu, ramené à son document principal — ou None si l'item n'y est pas.
+
+    Trois filtres, tous appris sur le flux réel du 1er janvier 2027 :
+
+    - `items` liste les rubriques réellement déclarées dans le formulaire. Une entrée peut
+      apparaître parce qu'un **exhibit** mentionne « Item 1.05 » : le dépôt de Soluna Holdings
+      du 17/12 (items 1.01, 3.02, 8.01, 9.01) ressortait ainsi. Sans « 1.05 » dans `items`, le
+      dépôt n'est pas une divulgation d'incident et sort du lot ;
+    - un même dépôt est servi plusieurs fois, une fois par document ; garder la forme
+      principale (`file_type` égal à la forme) évite de lier un exhibit ;
+    - `file_date` est la date de dépôt, la seule qui compte : `period_ending` est la date de
+      l'événement et vieillit le dépôt de plusieurs jours.
+    """
+    if not isinstance(hit, dict):
+        return None
+    source = hit.get("_source")
+    if not isinstance(source, dict):
+        return None
+    identifiant = str(hit.get("_id") or "")
+    accession, _, fichier = identifiant.partition(":")
+    accession = str(source.get("adsh") or accession).strip()
+    if not accession or not fichier:
+        return None
+    items = source.get("items")
+    if isinstance(items, list) and items:
+        if "1.05" not in {str(item).strip() for item in items}:
+            return None
+    date = _date_iso(source.get("file_date"))
+    if date is None:
+        return None
+    # `file_date` est une date seule : la SEC dépose en heure de l'Est, donc lire minuit UTC
+    # ne peut que placer le dépôt un peu plus tôt dans la fenêtre, jamais l'en exclure.
+    date = (date.replace(tzinfo=timezone.utc) if date.tzinfo is None
+            else date.astimezone(timezone.utc))
+    ciks = source.get("ciks")
+    cik = str(ciks[0]).strip() if isinstance(ciks, list) and ciks else ""
+    try:
+        cik = str(int(cik))
+    except (TypeError, ValueError):
+        cik = ""
+    forme = str(source.get("form") or "8-K").strip()
+    principal = str(source.get("file_type") or "").strip() == forme
+    return {
+        "accession": accession,
+        "fichier": fichier,
+        "cik": cik,
+        "date": date,
+        "societe": _societe_edgar(source),
+        "forme": forme,
+        "items": [str(item).strip() for item in items] if isinstance(items, list) else [],
+        "principal": principal,
+    }
+
+
+def collect_edgar_item_105(session: requests.Session, since: datetime):
+    """Dépôts 8-K citant l'Item 1.05, lus sur une plage de dates (recherche plein texte).
+
+    Remplace le flux `getcurrent`, qui ne rendait que les dépôts les plus récents : 100
+    entrées couvrent 1 h 28, donc un passage quotidien perdait tout Item 1.05 publié en
+    dehors de cette heure, sans que rien ne le signale. La recherche plein texte rend, elle,
+    exactement les dépôts de la période — et `items` dit si le formulaire déclare vraiment la
+    rubrique, au lieu de deviner l'item dans un résumé.
+
+    Le lien rapporté est le document principal dans les Archives, la page qu'un lecteur peut
+    ouvrir. La fenêtre est `EDGAR_DAYS`, jamais plus étroite que `since` : un dépôt du samedi
+    doit apparaître au passage du lundi.
+    """
+    maintenant = datetime.now(timezone.utc)
+    depuis = min(since, maintenant - timedelta(days=EDGAR_DAYS))
+    depots: dict[str, dict] = {}
+    lus = 0        # curseur de pagination, distinct du nombre de dépôts retenus
+    try:
+        for _ in range(EDGAR_MAX_REQUETES):
+            if len(depots) >= EDGAR_MAX_DEPOTES:
+                break
+            url = _url_recherche_edgar(depuis, maintenant, lus)
+            entetes = _entetes_agent_declare(url, "application/json") or {
+                "Accept": "application/json"}
+            if "User-Agent" not in entetes:
+                log.warning("%s: aucun contact à déclarer (EMAIL_USER absent) ; efts.sec.gov "
+                            "refuse les outils non déclarés et répondra probablement 403",
+                            SOURCE_EDGAR)
+            reponse = session.get(url, timeout=TIMEOUT, stream=True, headers=entetes)
+            _verifier(reponse)
+            donnees = _json_borne(reponse)
+            hits = donnees.get("hits") if isinstance(donnees, dict) else None
+            if not isinstance(hits, dict):
+                raise ValueError("invalid payload")
+            lot = hits.get("hits") or []
+            if not isinstance(lot, list):
+                raise ValueError("invalid payload")
+            for element in lot:
+                depot = _depot_edgar(element)
+                if depot is None:
+                    continue
+                # Un dépôt servi plusieurs fois : la forme principale l'emporte.
+                connu = depots.get(depot["accession"])
+                if connu is None or (depot["principal"] and not connu["principal"]):
+                    depots[depot["accession"]] = depot
+            lus += len(lot)
+            if not lot or lus >= _total_edgar(hits):
+                break
+    except (requests.RequestException, ValueError, AttributeError, KeyError, TypeError) as exc:
+        log.warning("%s: %s", SOURCE_EDGAR, exc)
+        return [], f"{SOURCE_EDGAR}: {_raison_courte(exc)}"
+
+    articles = []
+    for depot in depots.values():
+        if depot["date"] < depuis:
+            continue
+        titre = f"{depot['societe']} — {depot['forme']}, Item 1.05"
+        lien = EDGAR_ARCHIVES.format(
+            cik=depot["cik"] or "0",
+            accession=depot["accession"].replace("-", ""),
+            fichier=quote(depot["fichier"]),
+        ) if depot["cik"] else EDGAR_LIEN
+        # Le résumé ne dit que ce que la recherche affirme : la société, la date de dépôt et
+        # les rubriques déclarées. Rien n'est déduit du contenu du formulaire.
+        detail = (f"Dépôt {depot['forme']} du {depot['date'].date().isoformat()} ; "
+                  f"rubriques déclarées : {', '.join(depot['items']) or '1.05'}.")
+        texte = f"{titre} {detail}"
+        signaux = signaux_du_texte(texte)
+        score = sum(signaux.values()) + SOURCE_WEIGHTS.get(SOURCE_EDGAR, 0)
+        articles.append(Article(
+            source=SOURCE_EDGAR,
+            title=titre[:300],
+            link=lien,
+            date=depot["date"],
+            category=INTEL,
+            detail=detail[:400],
+            tags=analyse_badges(texte, ()),
+            score=score,
+            severity=severity_badge(score),
+            cves=(),
+            signaux_texte=signaux,
+            # Le drapeau n'est posé que par `collect_rss` ; un collecteur doit le poser lui-même,
+            # sinon une divulgation officielle perd sa priorité d'alerte (et son ordre avant la
+            # coupure du plafond). La règle reste celle du moteur : c'est le texte du dépôt qui
+            # décide, ici le titre qui nomme la rubrique 1.05.
+            incident_officiel=_est_divulgation_incident_officielle(
+                SOURCE_EDGAR, titre, detail),
+        ))
+    log.info("%s: %d articles", SOURCE_EDGAR, len(articles))
     return articles, None
 
 
@@ -9938,6 +10280,7 @@ COLLECTEURS = (
     (SOURCE_VULNCHECK, lambda session, since, seen: collect_vulncheck_kev(session, since)),
     (SOURCE_REDHAT, lambda session, since, seen: collect_redhat(session, since)),
     (SOURCE_SIEMENS, lambda session, since, seen: collect_siemens(session, since)),
+    (SOURCE_EDGAR, lambda session, since, seen: collect_edgar_item_105(session, since)),
     (SOURCE_NVD, lambda session, since, seen: collect_nvd_vendors(session, since)),
     (SOURCE_METASPLOIT, lambda session, since, seen: collect_metasploit_cves(session)),
     (SOURCE_GCP, lambda session, since, seen: collect_gcp(session, since)),
@@ -11720,7 +12063,7 @@ def _main_alert_sous_verrou() -> int:
     livres_attente, restants_attente = _retenter_alertes_en_attente(
         config, canaux, utilisables)
     if not majors and not orca_alertes:
-        # L'alerte n'interroge que `sources_alerte()` et les collecteurs, pas les 187 flux.
+        # L'alerte n'interroge que `sources_alerte()` et les collecteurs, pas tous les flux.
         # Elle applique le même critère de dégradation que le rapport, avec son propre total :
         # un collecteur non configuré (VulnCheck sans jeton) ne fabrique pas une erreur, mais
         # toutes les sources réellement interrogées peuvent quand même avoir échoué.
