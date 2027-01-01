@@ -11,6 +11,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Passage à la main depuis l'onglet Actions : rejouer les contrôles sur une branche déjà
+  # poussée, ou sur `main`, sans avoir à fabriquer un commit vide pour les déclencher.
+  workflow_dispatch:
 
 permissions:
   contents: read
