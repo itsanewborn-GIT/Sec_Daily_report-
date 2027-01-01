@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Sauvegarde l'état sur la branche « data » : un seul commit orphelin, poussé en --force.
+# Sauvegarde l'état (fichiers et archive des rapports) sur la branche « data » :
+# un seul commit orphelin, poussé en --force.
 # L'historique ne grossit donc pas, malgré le stats.db binaire.
 # (Ne pas protéger cette branche, sinon le force-push sera refusé.)
 set -euo pipefail
 BRANCHE="${ETAT_BRANCHE:-data}"
 FICHIERS=(seen.json stats.db kev_cache.json ssvc_cache.json alertes_envoyees.json alertes_en_attente.json alertes_publiees.json metasploit_cache.json vuldb_seen.json derniere_veille.json)
+DOSSIERS=(archive)
 REMOTE="${ETAT_REMOTE:-}"
 if [ -z "$REMOTE" ]; then
   : "${GH_TOKEN:?GH_TOKEN manquant}"
@@ -20,6 +22,13 @@ for f in "${FICHIERS[@]}"; do
     n=$((n + 1))
   fi
 done
+for d in "${DOSSIERS[@]}"; do
+  if [ -d "$SRC/$d" ]; then
+    cp -a "$SRC/$d" "$tmp/$d"
+    n=$((n + 1))
+  fi
+done
+
 if [ "$n" -eq 0 ]; then
   echo "Aucun fichier d'état à sauvegarder."
   exit 0
