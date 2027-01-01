@@ -345,6 +345,8 @@ All values are environment variables, all optional:
 | `BUDGET_ENRICHISSEMENT` | `600` | Seconds from the start of the run: after it, enrichment loops and any new collector attempt stop (`BudgetCollecteEpulse`) and the run counts as degraded |
 | `PREVIEW` |: | `1` or `--preview`: writes `preview.html` and `preview.txt`, sends nothing, touches no state |
 | `PREVIEW_OUT` | `preview` | Path prefix for the preview files |
+| `ARCHIVE_DIR` | `archive` | Where the report actually sent is archived: `AAAA-MM-JJ.html`, `.txt` and `.partage.json`. The daily public page reads these three files |
+| `ARCHIVE_JOURS` | `30` | Days of report archive kept; older files are pruned at each run |
 
 Your own organisation is described in `config.json`, at the root of the repository: `countries` (the footprint used by the European section), `stack` (your actual tooling) and `targets` (the vendors and products you care about). The file ships with the defaults (**29 countries, 7 stack products, 81 targets**) so a missing file changes nothing at all. Copy `config.example.json` to `config.json` and edit only what you need.
 

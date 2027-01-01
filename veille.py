@@ -231,6 +231,12 @@ SHOW_COUNTRY_LINKS = _env_bool("SHOW_COUNTRY_LINKS", True, "AFFICHER_LIENS_PAYS"
 # _preview_state), où les chemins relatifs d'état pointent vers une copie jetable.
 PREVIEW = "--preview" in sys.argv[1:] or _env_bool("PREVIEW", False)
 PREVIEW_OUT = os.path.abspath(_env_str("PREVIEW_OUT", "preview"))
+# Archive du rapport réellement envoyé : `archive/AAAA-MM-JJ.html`, `.txt` et
+# `.partage.json`. Elle sert la page sociale du jour, qui lit ces trois fichiers
+# (contrat de lecture du dépôt SecDailyBrief-social). Écrite après l'envoi, purgée
+# au-delà de `ARCHIVE_JOURS`, et jamais un motif d'échec du passage.
+ARCHIVE_DIR = os.path.abspath(_env_str("ARCHIVE_DIR", "archive"))
+ARCHIVE_JOURS = _env_int("ARCHIVE_JOURS", 30, minimum=1)
 # Un rapport dégradé n'est pas un rapport : par défaut il ne part pas, et la journée reste
 # ouverte pour le passage suivant. SEND_IF_DEGRADED=1 rétablit l'ancien comportement.
 SEND_IF_DEGRADED = _env_bool("SEND_IF_DEGRADED", False)
@@ -10372,6 +10378,48 @@ def _rendre_rapport_borne(groups: dict[str, list[Article]], errors,
     return html_report, text_report, limite, html_size, text_size
 
 
+def archiver_rapport(jour: str, html_report: str, text_report: str,
+                     partage: dict | None = None) -> list[Path]:
+    """Écrit le rapport envoyé dans l'archive du jour, puis purge les vieux fichiers.
+
+    Trois fichiers, un contrat : `archive/AAAA-MM-JJ.html` (le corps HTML de la page),
+    `.txt` (le digest que le titre et les compteurs viennent de lire) et
+    `.partage.json` (la sélection et les textes calculés par le moteur). Le dépôt
+    SecDailyBrief-social les lit tels quels pour rendre la page publique du jour, sans
+    rien recalculer — donc la page dit exactement ce que le courriel disait.
+
+    Rien ici n'est indispensable au passage : un disque plein ou un dossier en lecture
+    seule doit laisser le rapport partir quand même, d'où l'appel sous `try` par l'appelant.
+    """
+    dossier = Path(ARCHIVE_DIR)
+    dossier.mkdir(parents=True, exist_ok=True)
+    ecrits = []
+    for extension, contenu in ((".html", html_report), (".txt", text_report)):
+        chemin = dossier / f"{jour}{extension}"
+        _write_text_atomic(chemin, contenu)
+        ecrits.append(chemin)
+    if partage is not None:
+        chemin = dossier / f"{jour}.partage.json"
+        _write_json_atomic(chemin, partage)
+        ecrits.append(chemin)
+    # Purge : seuls les noms qui sont de vraies dates sont candidats, et l'âge se compte en
+    # jours de calendrier — un fichier d'un autre nom n'est jamais touché.
+    limite = datetime.now(timezone.utc).date() - timedelta(days=ARCHIVE_JOURS)
+    for chemin in dossier.iterdir():
+        if not chemin.is_file():
+            continue
+        try:
+            quand = datetime.strptime(chemin.name[:10], "%Y-%m-%d").date()
+        except ValueError:
+            continue
+        if quand < limite:
+            try:
+                chemin.unlink()
+            except OSError:
+                pass
+    return ecrits
+
+
 def main() -> int:
     _evenement_debut("preview" if PREVIEW else "daily")
     code = 1
@@ -10589,6 +10637,14 @@ def _main_sous_verrou() -> int:
             # Le serveur a peut-etre accepte le message : renvoyer demain risquerait
             # un doublon. On marque la journee comme faite, et on le dit.
             log.error("E-mail : %s ; le rapport ne sera pas renvoye automatiquement", exc)
+        # Archive du rapport envoyé : la page sociale du jour y lira le corps, le digest et
+        # les textes de partage. Sous `try` : une archive manquante ne justifie pas de perdre
+        # le passage, mais elle est signalée.
+        try:
+            archiver_rapport(today, html_report, text_report,
+                             construire_partage(groups, max_articles=email_limit, jour=today))
+        except OSError as exc:
+            log.warning("Archive du rapport %s non écrite : %s", today, exc)
         _marquer_journee(conn, today)   # la base, et le marqueur qui la double
 
         # On ne mémorise qu'APRÈS un envoi réussi : si l'envoi échoue, rien n'est perdu.
