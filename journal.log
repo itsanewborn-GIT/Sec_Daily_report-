@@ -1,0 +1,575 @@
+2027-01-02 09:08:02 INFO   major 16 [GitHub Advisory] CVE-2026-156503: The TranslatePress – Translate Multilingual sites with AI Translation plugin for WordPress is...
+2027-01-02 10:17:20 INFO CISA KEV: 1 new
+2027-01-02 10:17:21 INFO GitHub Advisory: 31 new
+2027-01-02 10:17:21 INFO Patchstack (CNA): 0 new
+2027-01-02 10:17:21 INFO Ransomware.live (victims): 3 new
+2027-01-02 10:17:21 INFO Ransomware.live (PRO TAXII): 2 new
+2027-01-02 10:17:21 INFO Ransomfeed.it: 5 new
+2027-01-02 10:17:21 INFO AlienVault OTX: 0 pulse(s) retained (0 returned, limit 20)
+2027-01-02 10:17:22 INFO RansomLook: 5 new
+2027-01-02 10:17:22 INFO Have I Been Pwned: 0 new
+2027-01-02 10:17:22 INFO VulDB (CC BY-NC-SA 4.0): 0 nouvelle(s) CVE critique(s), 0 article(s) rendu(s), cache 29
+2027-01-02 10:17:22 INFO Red Hat (CVE): 0 articles
+2027-01-02 10:17:23 INFO VulnCheck KEV: 14 new
+2027-01-02 10:17:23 INFO MalwareBazaar: 36 family/article entries from 7659 distinct samples (2 over mass threshold)
+2027-01-02 10:17:23 INFO EUVD (ENISA): 0 new
+2027-01-02 10:17:23 INFO Siemens ProductCERT: 0 articles
+2027-01-02 10:17:24 INFO Metasploit (CVE armées): 0 new
+2027-01-02 10:17:24 INFO SEC EDGAR 8-K (Item 1.05): 1 articles
+2027-01-02 10:17:24 INFO GCP (bulletins): 0 articles
+2027-01-02 10:17:27 INFO FortiGuard IPS (signatures): 0 CVE critique(s) couverte(s) par de nouvelles signatures (10 entrees)
+2027-01-02 10:17:47 INFO NVD (éditeurs): 1 new
+2027-01-02 10:17:47 INFO CERT-FR: 0 new
+2027-01-02 10:17:47 INFO CERT-FR SCADA: 0 new
+2027-01-02 10:17:47 INFO NCSC UK: 0 new
+2027-01-02 10:17:47 INFO CERT-EU: 0 new
+2027-01-02 10:17:48 INFO CSIRT Italia: 0 new
+2027-01-02 10:17:48 INFO NSM (Norvège): 0 new
+2027-01-02 10:17:48 INFO CIRCL (Luxembourg): 0 new
+2027-01-02 10:17:48 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Riziká a odporúčania na zabezpečenie neprodukčných prostredí
+2027-01-02 10:17:48 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Backdoor v linuxovom balíku ANACRON
+2027-01-02 10:17:48 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Mimoriadne varovanie pred zvýšeným rizikom kybernetických útokov
+2027-01-02 10:17:48 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Varovanie: Útoky na chladiarenské riadiace systémy v rámci EÚ
+2027-01-02 10:17:48 INFO SK-CERT (Slovaquie): 6 new, 4 off-topic skipped
+2027-01-02 10:17:49 INFO DNSC (Roumanie): 0 new
+2027-01-02 10:17:49 INFO CISA Advisories: 0 new
+2027-01-02 10:17:49 INFO JPCERT/CC: 0 new
+2027-01-02 10:17:49 INFO CERT.at: 0 new
+2027-01-02 10:17:49 INFO NCSC Ireland: 0 new
+2027-01-02 10:17:49 INFO CCB Belgique: 0 new
+2027-01-02 10:17:49 INFO CERT/CC: 0 new
+2027-01-02 10:17:49 INFO Safeonweb (Belgique): 0 new
+2027-01-02 10:17:49 INFO NCSC-FI: 0 new
+2027-01-02 10:17:49 INFO NKI (Hongrie): 0 new
+2027-01-02 10:17:49 INFO CERT Polska: 0 new
+2027-01-02 10:17:50 INFO BSI CERT-Bund: 0 new
+2027-01-02 10:17:50 INFO NCSC-NL: 0 new
+2027-01-02 10:17:50 INFO CERT-SE: 0 new
+2027-01-02 10:17:50 INFO CNIL: 0 new
+2027-01-02 10:17:50 INFO FrenchBreaches: 1 new
+2027-01-02 10:17:50 INFO Security.nl: 4 new
+2027-01-02 10:17:50 INFO SI-CERT: 0 new
+2027-01-02 10:17:50 INFO Google Security Blog: 0 new
+2027-01-02 10:17:50 INFO NVISO Labs: 0 new
+2027-01-02 10:17:51 INFO Apple Security Research: 0 new
+2027-01-02 10:17:51 INFO AWS Security Blog: 0 new
+2027-01-02 10:17:51 INFO RIA (Estonia): 0 new
+2027-01-02 10:17:51 INFO OpenAI News: 0 new
+2027-01-02 10:17:51 INFO CERT.hr: 0 new
+2027-01-02 10:17:52 INFO Microsoft Security: 0 new
+2027-01-02 10:17:53 INFO Microsoft MSRC: 0 new
+2027-01-02 10:18:59 INFO INCIBE-CERT (Espagne): 0 new
+2027-01-02 10:18:59 INFO Mirage feed: 16 CVE enrichies
+2027-01-02 10:18:59 INFO Mirage feed: 1 article(s) enrichi(s)
+2027-01-02 10:19:00 INFO CIRCL sightings: 2 article(s) enrichi(s)
+2027-01-02 10:19:01 INFO EPSS: 8/40 CVE filled (CSV)
+2027-01-02 10:19:36 INFO CVSS: 30/40 CVE filled (cache included)
+2027-01-02 10:19:36 INFO SSVC : 7 article(s) enrichi(s), 0 CVE lues
+2027-01-02 10:19:36 INFO Alert: 40 candidate(s) examined, 0 major(s) not yet reported (threshold 14)
+2027-01-02 10:19:37 INFO Orca alerts bootstrap: 232 qualifying record(s) remembered without sending
+2027-01-02 10:19:37 INFO Orca alert: 0 new critical/high record(s)
+2027-01-02 10:31:27 INFO CISA KEV: 1 new
+2027-01-02 10:31:27 INFO GitHub Advisory: 31 new
+2027-01-02 10:31:27 INFO Patchstack (CNA): 0 new
+2027-01-02 10:31:27 INFO Ransomware.live (victims): 3 new
+2027-01-02 10:31:28 INFO Ransomware.live (PRO TAXII): 2 new
+2027-01-02 10:31:28 INFO AlienVault OTX: 0 pulse(s) retained (0 returned, limit 20)
+2027-01-02 10:31:28 INFO Ransomfeed.it: 4 new
+2027-01-02 10:31:28 INFO VulDB (CC BY-NC-SA 4.0): 0 nouvelle(s) CVE critique(s), 0 article(s) rendu(s), cache 29
+2027-01-02 10:31:28 INFO Have I Been Pwned: 0 new
+2027-01-02 10:31:28 INFO RansomLook: 4 new
+2027-01-02 10:31:29 INFO Red Hat (CVE): 0 articles
+2027-01-02 10:31:29 INFO Siemens ProductCERT: 0 articles
+2027-01-02 10:31:29 INFO MalwareBazaar: 36 family/article entries from 7662 distinct samples (3 over mass threshold)
+2027-01-02 10:31:29 INFO EUVD (ENISA): 0 new
+2027-01-02 10:31:30 INFO SEC EDGAR 8-K (Item 1.05): 1 articles
+2027-01-02 10:31:30 INFO VulnCheck KEV: 14 new
+2027-01-02 10:31:30 INFO FortiGuard IPS (signatures): 0 CVE critique(s) couverte(s) par de nouvelles signatures (10 entrees)
+2027-01-02 10:31:31 INFO CVE List (cvelistV5): amorcage, tete 232381a2 memorisee sans rien publier
+2027-01-02 10:31:31 INFO GCP (bulletins): 0 articles
+2027-01-02 10:31:31 INFO Metasploit (CVE armées): 0 new
+2027-01-02 10:32:24 WARNING Retrying (_RetryAvecGigue(total=1, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ReadTimeoutError("HTTPSConnectionPool(host='services.nvd.nist.gov', port=443): Read timed out. (read timeout=30)")': /rest/json/cves/2.0?keywordSearch=oracle&pubStartDate=2027-01-02T01:31:26.000&pubEndDate=2027-01-02T09:31:29.000&resultsPerPage=50
+2027-01-02 10:32:58 WARNING Retrying (_RetryAvecGigue(total=0, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ReadTimeoutError("HTTPSConnectionPool(host='services.nvd.nist.gov', port=443): Read timed out. (read timeout=30)")': /rest/json/cves/2.0?keywordSearch=oracle&pubStartDate=2027-01-02T01:31:26.000&pubEndDate=2027-01-02T09:31:29.000&resultsPerPage=50
+2027-01-02 10:33:38 WARNING Retrying (_RetryAvecGigue(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ReadTimeoutError("HTTPSConnectionPool(host='services.nvd.nist.gov', port=443): Read timed out. (read timeout=30)")': /rest/json/cves/2.0?keywordSearch=ibm&pubStartDate=2027-01-02T01:31:26.000&pubEndDate=2027-01-02T09:31:29.000&resultsPerPage=50
+2027-01-02 10:34:10 WARNING Retrying (_RetryAvecGigue(total=1, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ReadTimeoutError("HTTPSConnectionPool(host='services.nvd.nist.gov', port=443): Read timed out. (read timeout=30)")': /rest/json/cves/2.0?keywordSearch=ibm&pubStartDate=2027-01-02T01:31:26.000&pubEndDate=2027-01-02T09:31:29.000&resultsPerPage=50
+2027-01-02 10:35:02 WARNING Retrying (_RetryAvecGigue(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ReadTimeoutError("HTTPSConnectionPool(host='services.nvd.nist.gov', port=443): Read timed out. (read timeout=30)")': /rest/json/cves/2.0?keywordSearch=qradar&pubStartDate=2027-01-02T01:31:26.000&pubEndDate=2027-01-02T09:31:29.000&resultsPerPage=50
+2027-01-02 10:35:24 INFO NVD (éditeurs): 2 new
+2027-01-02 10:35:24 INFO NCSC UK: 0 new
+2027-01-02 10:35:24 INFO CERT-FR SCADA: 0 new
+2027-01-02 10:35:24 INFO CERT-FR: 0 new
+2027-01-02 10:35:24 INFO CSIRT Italia: 0 new
+2027-01-02 10:35:24 INFO NSM (Norvège): 0 new
+2027-01-02 10:35:25 INFO CERT-EU: 0 new
+2027-01-02 10:35:25 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Riziká a odporúčania na zabezpečenie neprodukčných prostredí
+2027-01-02 10:35:25 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Backdoor v linuxovom balíku ANACRON
+2027-01-02 10:35:25 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Mimoriadne varovanie pred zvýšeným rizikom kybernetických útokov
+2027-01-02 10:35:25 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Varovanie: Útoky na chladiarenské riadiace systémy v rámci EÚ
+2027-01-02 10:35:25 INFO SK-CERT (Slovaquie): 6 new, 4 off-topic skipped
+2027-01-02 10:35:25 INFO CIRCL (Luxembourg): 0 new
+2027-01-02 10:35:26 INFO CISA Advisories: 0 new
+2027-01-02 10:35:26 INFO DNSC (Roumanie): 0 new
+2027-01-02 10:35:26 INFO CERT/CC: 0 new
+2027-01-02 10:35:26 INFO JPCERT/CC: 0 new
+2027-01-02 10:35:26 INFO CCB Belgique: 0 new
+2027-01-02 10:35:26 INFO NCSC Ireland: 0 new
+2027-01-02 10:35:26 INFO NKI (Hongrie): 0 new
+2027-01-02 10:35:27 INFO Safeonweb (Belgique): 0 new
+2027-01-02 10:35:27 INFO CERT.at: 0 new
+2027-01-02 10:35:27 INFO NCSC-FI: 0 new
+2027-01-02 10:35:27 INFO CERT Polska: 0 new
+2027-01-02 10:35:27 INFO NCSC-NL: 0 new
+2027-01-02 10:35:27 INFO CERT-SE: 0 new
+2027-01-02 10:35:28 INFO BSI CERT-Bund: 0 new
+2027-01-02 10:35:28 INFO SI-CERT: 0 new
+2027-01-02 10:35:28 INFO FrenchBreaches: 3 new
+2027-01-02 10:35:28 INFO Google Security Blog: 0 new
+2027-01-02 10:35:28 INFO CNIL: 0 new
+2027-01-02 10:35:28 INFO RIA (Estonia): 0 new
+2027-01-02 10:35:28 INFO Security.nl: 4 new
+2027-01-02 10:35:28 INFO NVISO Labs: 0 new
+2027-01-02 10:35:28 INFO Apple Security Research: 0 new
+2027-01-02 10:35:29 INFO AWS Security Blog: 0 new
+2027-01-02 10:35:29 INFO OpenAI News: 0 new
+2027-01-02 10:35:30 INFO CERT.hr: 0 new
+2027-01-02 10:35:31 INFO Microsoft Security: 0 new
+2027-01-02 10:35:32 INFO Microsoft MSRC: 0 new
+2027-01-02 10:36:53 INFO INCIBE-CERT (Espagne): 0 new
+2027-01-02 10:36:54 INFO Mirage feed: 16 CVE enrichies
+2027-01-02 10:36:54 INFO Mirage feed: 1 article(s) enrichi(s)
+2027-01-02 10:36:55 INFO CIRCL sightings: 2 article(s) enrichi(s)
+2027-01-02 10:36:56 INFO EPSS: 8/41 CVE filled (CSV)
+2027-01-02 10:37:42 INFO CVSS: 30/41 CVE filled (cache included)
+2027-01-02 10:37:42 INFO SSVC : 7 article(s) enrichi(s), 0 CVE lues
+2027-01-02 10:37:42 INFO Alert: 41 candidate(s) examined, 0 major(s) not yet reported (threshold 14)
+2027-01-02 10:37:43 INFO Orca alerts bootstrap: 232 qualifying record(s) remembered without sending
+2027-01-02 10:37:43 INFO Orca alert: 0 new critical/high record(s)
+2027-01-02 10:49:21 INFO Daily report already sent on 2027-01-02: nothing to do.
+2027-01-02 12:42:45 INFO CISA KEV: 1 new
+2027-01-02 12:42:45 INFO Patchstack (CNA): 0 new
+2027-01-02 12:42:45 INFO GitHub Advisory: 0 new
+2027-01-02 12:42:46 INFO Ransomware.live (victims): 10 new
+2027-01-02 12:42:46 INFO Ransomware.live (PRO TAXII): 2 new
+2027-01-02 12:42:46 INFO AlienVault OTX: 0 pulse(s) retained (0 returned, limit 20)
+2027-01-02 12:42:46 INFO Ransomfeed.it: 2 new
+2027-01-02 12:42:47 INFO Have I Been Pwned: 0 new
+2027-01-02 12:42:47 INFO VulDB (CC BY-NC-SA 4.0): 3 nouvelle(s) CVE critique(s), 0 article(s) rendu(s), cache 32
+2027-01-02 12:42:47 INFO RansomLook: 2 new
+2027-01-02 12:42:47 INFO MalwareBazaar: 37 family/article entries from 7668 distinct samples (3 over mass threshold)
+2027-01-02 12:42:47 INFO Siemens ProductCERT: 0 articles
+2027-01-02 12:42:47 INFO EUVD (ENISA): 0 new
+2027-01-02 12:42:48 INFO SEC EDGAR 8-K (Item 1.05): 1 articles
+2027-01-02 12:42:48 INFO VulnCheck KEV: 14 new
+2027-01-02 12:42:49 INFO FortiGuard IPS (signatures): 0 CVE critique(s) couverte(s) par de nouvelles signatures (10 entrees)
+2027-01-02 12:42:49 INFO GCP (bulletins): 0 articles
+2027-01-02 12:42:49 INFO Metasploit (CVE armées): 0 new
+2027-01-02 12:42:50 INFO Red Hat (CVE): 0 articles
+2027-01-02 12:42:55 INFO CVE List (cvelistV5): 27 new (10 commit(s) lus)
+2027-01-02 12:44:14 WARNING Retrying (_RetryAvecGigue(total=1, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ReadTimeoutError("HTTPSConnectionPool(host='services.nvd.nist.gov', port=443): Read timed out. (read timeout=30)")': /rest/json/cves/2.0?keywordSearch=confluence&pubStartDate=2027-01-02T03:42:45.000&pubEndDate=2027-01-02T11:42:47.000&resultsPerPage=50
+2027-01-02 12:44:27 INFO NVD (éditeurs): 0 new
+2027-01-02 12:44:27 INFO CERT-FR SCADA: 0 new
+2027-01-02 12:44:27 INFO CERT-FR: 0 new
+2027-01-02 12:44:27 INFO NCSC UK: 0 new
+2027-01-02 12:44:28 INFO NSM (Norvège): 0 new
+2027-01-02 12:44:28 INFO CERT-EU: 0 new
+2027-01-02 12:44:28 INFO CSIRT Italia: 0 new
+2027-01-02 12:44:29 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Riziká a odporúčania na zabezpečenie neprodukčných prostredí
+2027-01-02 12:44:29 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Backdoor v linuxovom balíku ANACRON
+2027-01-02 12:44:29 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Mimoriadne varovanie pred zvýšeným rizikom kybernetických útokov
+2027-01-02 12:44:29 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Varovanie: Útoky na chladiarenské riadiace systémy v rámci EÚ
+2027-01-02 12:44:29 INFO SK-CERT (Slovaquie): 6 new, 4 off-topic skipped
+2027-01-02 12:44:29 INFO CIRCL (Luxembourg): 0 new
+2027-01-02 12:44:29 INFO DNSC (Roumanie): 0 new
+2027-01-02 12:44:30 INFO NKI (Hongrie): 0 new
+2027-01-02 12:44:30 INFO CERT.at: 0 new
+2027-01-02 12:44:30 INFO CERT/CC: 0 new
+2027-01-02 12:44:30 INFO NCSC Ireland: 0 new
+2027-01-02 12:44:30 INFO JPCERT/CC: 0 new
+2027-01-02 12:44:30 INFO CISA Advisories: 0 new
+2027-01-02 12:44:30 INFO CCB Belgique: 0 new
+2027-01-02 12:44:30 INFO NCSC-FI: 0 new
+2027-01-02 12:44:30 INFO CERT Polska: 0 new
+2027-01-02 12:44:30 INFO NCSC-NL: 0 new
+2027-01-02 12:44:31 INFO CERT-SE: 0 new
+2027-01-02 12:44:31 INFO BSI CERT-Bund: 0 new
+2027-01-02 12:44:31 INFO SI-CERT: 0 new
+2027-01-02 12:44:31 INFO Safeonweb (Belgique): 0 new
+2027-01-02 12:44:31 INFO CNIL: 0 new
+2027-01-02 12:44:31 INFO RIA (Estonia): 0 new
+2027-01-02 12:44:31 INFO FrenchBreaches: 3 new
+2027-01-02 12:44:31 INFO Security.nl: 4 new
+2027-01-02 12:44:31 INFO Google Security Blog: 0 new
+2027-01-02 12:44:32 INFO Apple Security Research: 0 new
+2027-01-02 12:44:32 INFO NVISO Labs: 0 new
+2027-01-02 12:44:32 INFO CERT.hr: 0 new
+2027-01-02 12:44:32 INFO AWS Security Blog: 0 new
+2027-01-02 12:44:33 INFO OpenAI News: 0 new
+2027-01-02 12:44:33 INFO Microsoft Security: 0 new
+2027-01-02 12:44:35 INFO Microsoft MSRC: 0 new
+2027-01-02 12:44:51 INFO INCIBE-CERT (Espagne): 0 new
+2027-01-02 12:44:51 INFO Mirage feed: 16 CVE enrichies
+2027-01-02 12:44:51 INFO Mirage feed: 1 article(s) enrichi(s)
+2027-01-02 12:44:52 INFO CIRCL sightings: 2 article(s) enrichi(s)
+2027-01-02 12:44:53 INFO EPSS: 8/35 CVE filled (CSV)
+2027-01-02 12:46:46 WARNING NVD CVE-2026-159983: HTTPSConnectionPool(host='services.nvd.nist.gov', port=443): Max retries exceeded with url: /rest/json/cves/2.0?cveId=CVE-2026-159983 (Caused by ResponseError('too many 500 error responses'))
+2027-01-02 12:48:29 WARNING NVD CVE-2027-26682: HTTPSConnectionPool(host='services.nvd.nist.gov', port=443): Max retries exceeded with url: /rest/json/cves/2.0?cveId=CVE-2027-26682 (Caused by ResponseError('too many 500 error responses'))
+2027-01-02 12:48:52 WARNING NVD CVE-2026-159887: HTTPSConnectionPool(host='services.nvd.nist.gov', port=443): Max retries exceeded with url: /rest/json/cves/2.0?cveId=CVE-2026-159887 (Caused by ResponseError('too many 500 error responses'))
+2027-01-02 12:49:28 INFO CVSS: 6/35 CVE filled (cache included)
+2027-01-02 12:49:30 INFO SSVC : 7 article(s) enrichi(s), 0 CVE lues
+2027-01-02 12:49:30 INFO Alert: 35 candidate(s) examined, 0 major(s) not yet reported (threshold 14)
+2027-01-02 12:49:31 INFO Orca alerts bootstrap: 232 qualifying record(s) remembered without sending
+2027-01-02 12:49:31 INFO Orca alert: 0 new critical/high record(s)
+2027-01-02 12:52:26 INFO CISA KEV: 1 new
+2027-01-02 12:52:26 INFO Patchstack (CNA): 0 new
+2027-01-02 12:52:26 INFO GitHub Advisory: 0 new
+2027-01-02 12:52:26 INFO Ransomware.live (victims): 10 new
+2027-01-02 12:52:27 INFO Ransomware.live (PRO TAXII): 2 new
+2027-01-02 12:52:27 INFO Ransomfeed.it: 2 new
+2027-01-02 12:52:27 INFO AlienVault OTX: 0 pulse(s) retained (0 returned, limit 20)
+2027-01-02 12:52:27 INFO VulDB (CC BY-NC-SA 4.0): 0 nouvelle(s) CVE critique(s), 0 article(s) rendu(s), cache 32
+2027-01-02 12:52:27 INFO RansomLook: 2 new
+2027-01-02 12:52:27 INFO Have I Been Pwned: 0 new
+2027-01-02 12:52:28 INFO Red Hat (CVE): 0 articles
+2027-01-02 12:52:28 INFO VulnCheck KEV: 14 new
+2027-01-02 12:52:28 INFO MalwareBazaar: 37 family/article entries from 7673 distinct samples (3 over mass threshold)
+2027-01-02 12:52:28 INFO Siemens ProductCERT: 0 articles
+2027-01-02 12:52:29 INFO EUVD (ENISA): 0 new
+2027-01-02 12:52:29 INFO SEC EDGAR 8-K (Item 1.05): 1 articles
+2027-01-02 12:52:29 INFO FortiGuard IPS (signatures): 0 CVE critique(s) couverte(s) par de nouvelles signatures (10 entrees)
+2027-01-02 12:52:29 INFO Metasploit (CVE armées): 0 new
+2027-01-02 12:52:29 INFO GCP (bulletins): 0 articles
+2027-01-02 12:52:30 INFO CVE List (cvelistV5): 0 new (1 commit(s) lus)
+2027-01-02 12:54:02 INFO NVD (éditeurs): 0 new
+2027-01-02 12:54:03 INFO NCSC UK: 0 new
+2027-01-02 12:54:03 INFO CERT-FR SCADA: 0 new
+2027-01-02 12:54:03 INFO CERT-FR: 0 new
+2027-01-02 12:54:03 INFO NSM (Norvège): 0 new
+2027-01-02 12:54:03 INFO CERT-EU: 0 new
+2027-01-02 12:54:03 INFO CSIRT Italia: 0 new
+2027-01-02 12:54:03 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Riziká a odporúčania na zabezpečenie neprodukčných prostredí
+2027-01-02 12:54:04 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Backdoor v linuxovom balíku ANACRON
+2027-01-02 12:54:04 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Mimoriadne varovanie pred zvýšeným rizikom kybernetických útokov
+2027-01-02 12:54:04 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Varovanie: Útoky na chladiarenské riadiace systémy v rámci EÚ
+2027-01-02 12:54:04 INFO SK-CERT (Slovaquie): 6 new, 4 off-topic skipped
+2027-01-02 12:54:04 INFO CIRCL (Luxembourg): 0 new
+2027-01-02 12:54:04 INFO DNSC (Roumanie): 0 new
+2027-01-02 12:54:04 INFO CISA Advisories: 0 new
+2027-01-02 12:54:04 INFO JPCERT/CC: 0 new
+2027-01-02 12:54:04 INFO CERT/CC: 0 new
+2027-01-02 12:54:04 INFO NCSC Ireland: 0 new
+2027-01-02 12:54:04 INFO CCB Belgique: 0 new
+2027-01-02 12:54:04 INFO CERT.at: 0 new
+2027-01-02 12:54:05 INFO NKI (Hongrie): 0 new
+2027-01-02 12:54:05 INFO Safeonweb (Belgique): 0 new
+2027-01-02 12:54:05 INFO NCSC-NL: 0 new
+2027-01-02 12:54:05 INFO NCSC-FI: 0 new
+2027-01-02 12:54:05 INFO BSI CERT-Bund: 0 new
+2027-01-02 12:54:05 INFO CERT-SE: 0 new
+2027-01-02 12:54:05 INFO CERT Polska: 0 new
+2027-01-02 12:54:05 INFO FrenchBreaches: 3 new
+2027-01-02 12:54:05 INFO CNIL: 0 new
+2027-01-02 12:54:06 INFO Security.nl: 4 new
+2027-01-02 12:54:06 INFO RIA (Estonia): 0 new
+2027-01-02 12:54:06 INFO Google Security Blog: 0 new
+2027-01-02 12:54:06 INFO SI-CERT: 0 new
+2027-01-02 12:54:06 INFO NVISO Labs: 0 new
+2027-01-02 12:54:06 INFO Apple Security Research: 0 new
+2027-01-02 12:54:06 INFO OpenAI News: 0 new
+2027-01-02 12:54:06 INFO AWS Security Blog: 0 new
+2027-01-02 12:54:07 INFO CERT.hr: 0 new
+2027-01-02 12:54:08 INFO Microsoft MSRC: 0 new
+2027-01-02 12:54:08 INFO Microsoft Security: 0 new
+2027-01-02 12:54:20 INFO INCIBE-CERT (Espagne): 0 new
+2027-01-02 12:54:20 INFO Mirage feed: 16 CVE enrichies
+2027-01-02 12:54:20 INFO Mirage feed: 1 article(s) enrichi(s)
+2027-01-02 12:54:21 INFO CIRCL sightings: 2 article(s) enrichi(s)
+2027-01-02 12:54:22 INFO EPSS: 8/8 CVE filled (CSV)
+2027-01-02 12:55:26 INFO CVSS: 8/8 CVE filled (cache included)
+2027-01-02 12:55:26 INFO SSVC : 7 article(s) enrichi(s), 0 CVE lues
+2027-01-02 12:55:26 INFO Alert: 8 candidate(s) examined, 0 major(s) not yet reported (threshold 14)
+2027-01-02 12:55:27 INFO Orca alerts bootstrap: 232 qualifying record(s) remembered without sending
+2027-01-02 12:55:27 INFO Orca alert: 0 new critical/high record(s)
+2027-01-02 13:17:20 INFO CISA KEV: 1 new
+2027-01-02 13:17:20 INFO GitHub Advisory: 0 new
+2027-01-02 13:17:20 INFO Patchstack (CNA): 0 new
+2027-01-02 13:17:20 INFO Ransomware.live (victims): 10 new
+2027-01-02 13:17:21 INFO Ransomfeed.it: 2 new
+2027-01-02 13:17:21 INFO Ransomware.live (PRO TAXII): 2 new
+2027-01-02 13:17:21 INFO AlienVault OTX: 0 pulse(s) retained (0 returned, limit 20)
+2027-01-02 13:17:21 INFO VulDB (CC BY-NC-SA 4.0): 1 nouvelle(s) CVE critique(s), 0 article(s) rendu(s), cache 33
+2027-01-02 13:17:21 INFO RansomLook: 2 new
+2027-01-02 13:17:21 INFO Have I Been Pwned: 0 new
+2027-01-02 13:17:22 INFO Red Hat (CVE): 0 articles
+2027-01-02 13:17:23 INFO VulnCheck KEV: 14 new
+2027-01-02 13:17:23 INFO EUVD (ENISA): 0 new
+2027-01-02 13:17:23 INFO MalwareBazaar: 37 family/article entries from 7665 distinct samples (3 over mass threshold)
+2027-01-02 13:17:23 INFO Siemens ProductCERT: 0 articles
+2027-01-02 13:17:23 INFO Metasploit (CVE armées): 0 new
+2027-01-02 13:17:24 INFO FortiGuard IPS (signatures): 0 CVE critique(s) couverte(s) par de nouvelles signatures (10 entrees)
+2027-01-02 13:17:24 INFO GCP (bulletins): 0 articles
+2027-01-02 13:17:24 INFO CVE List (cvelistV5): 2 new (1 commit(s) lus)
+2027-01-02 13:17:28 INFO SEC EDGAR 8-K (Item 1.05): 1 articles
+2027-01-02 13:19:21 WARNING Retrying (_RetryAvecGigue(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ReadTimeoutError("HTTPSConnectionPool(host='services.nvd.nist.gov', port=443): Read timed out. (read timeout=30)")': /rest/json/cves/2.0?keywordSearch=proton&pubStartDate=2027-01-02T04:17:20.000&pubEndDate=2027-01-02T12:17:23.000&resultsPerPage=50
+2027-01-02 13:19:53 WARNING Retrying (_RetryAvecGigue(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ReadTimeoutError("HTTPSConnectionPool(host='services.nvd.nist.gov', port=443): Read timed out. (read timeout=30)")': /rest/json/cves/2.0?keywordSearch=ibm&pubStartDate=2027-01-02T04:17:20.000&pubEndDate=2027-01-02T12:17:23.000&resultsPerPage=50
+2027-01-02 13:19:57 INFO NVD (éditeurs): 0 new
+2027-01-02 13:19:57 INFO CERT-FR SCADA: 0 new
+2027-01-02 13:19:57 INFO NCSC UK: 0 new
+2027-01-02 13:19:57 INFO CERT-FR: 0 new
+2027-01-02 13:19:58 INFO CERT-EU: 0 new
+2027-01-02 13:19:58 INFO NSM (Norvège): 0 new
+2027-01-02 13:19:58 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Riziká a odporúčania na zabezpečenie neprodukčných prostredí
+2027-01-02 13:19:58 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Backdoor v linuxovom balíku ANACRON
+2027-01-02 13:19:58 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Mimoriadne varovanie pred zvýšeným rizikom kybernetických útokov
+2027-01-02 13:19:58 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Varovanie: Útoky na chladiarenské riadiace systémy v rámci EÚ
+2027-01-02 13:19:58 INFO SK-CERT (Slovaquie): 6 new, 4 off-topic skipped
+2027-01-02 13:19:58 INFO CSIRT Italia: 0 new
+2027-01-02 13:19:59 INFO DNSC (Roumanie): 0 new
+2027-01-02 13:19:59 INFO CIRCL (Luxembourg): 0 new
+2027-01-02 13:19:59 INFO CERT/CC: 0 new
+2027-01-02 13:19:59 INFO CERT.at: 0 new
+2027-01-02 13:20:00 INFO JPCERT/CC: 0 new
+2027-01-02 13:20:00 INFO NCSC Ireland: 0 new
+2027-01-02 13:20:00 INFO CCB Belgique: 0 new
+2027-01-02 13:20:00 INFO Safeonweb (Belgique): 0 new
+2027-01-02 13:20:00 INFO NKI (Hongrie): 0 new
+2027-01-02 13:20:00 INFO NCSC-FI: 0 new
+2027-01-02 13:20:00 INFO CISA Advisories: 0 new
+2027-01-02 13:20:00 INFO NCSC-NL: 0 new
+2027-01-02 13:20:00 INFO BSI CERT-Bund: 0 new
+2027-01-02 13:20:00 INFO CERT Polska: 0 new
+2027-01-02 13:20:01 INFO CERT-SE: 0 new
+2027-01-02 13:20:01 INFO CNIL: 0 new
+2027-01-02 13:20:01 INFO FrenchBreaches: 5 new
+2027-01-02 13:20:01 INFO Security.nl: 4 new
+2027-01-02 13:20:01 INFO SI-CERT: 0 new
+2027-01-02 13:20:01 INFO Google Security Blog: 0 new
+2027-01-02 13:20:01 INFO RIA (Estonia): 0 new
+2027-01-02 13:20:01 INFO NVISO Labs: 0 new
+2027-01-02 13:20:02 INFO Apple Security Research: 0 new
+2027-01-02 13:20:02 INFO CERT.hr: 0 new
+2027-01-02 13:20:02 INFO AWS Security Blog: 0 new
+2027-01-02 13:20:02 INFO OpenAI News: 0 new
+2027-01-02 13:20:03 INFO Microsoft Security: 0 new
+2027-01-02 13:20:05 INFO Microsoft MSRC: 0 new
+2027-01-02 13:20:11 INFO INCIBE-CERT (Espagne): 0 new
+2027-01-02 13:20:12 INFO Mirage feed: 16 CVE enrichies
+2027-01-02 13:20:12 INFO Mirage feed: 1 article(s) enrichi(s)
+2027-01-02 13:20:12 INFO CIRCL sightings: 2 article(s) enrichi(s)
+2027-01-02 13:20:13 INFO EPSS: 8/10 CVE filled (CSV)
+2027-01-02 13:20:24 INFO CVSS: 8/10 CVE filled (cache included)
+2027-01-02 13:20:25 INFO SSVC : 7 article(s) enrichi(s), 0 CVE lues
+2027-01-02 13:20:25 INFO Alert: 10 candidate(s) examined, 0 major(s) not yet reported (threshold 14)
+2027-01-02 13:20:26 INFO Orca alerts bootstrap: 232 qualifying record(s) remembered without sending
+2027-01-02 13:20:26 INFO Orca alert: 0 new critical/high record(s)
+2027-01-02 13:21:37 INFO CISA KEV: 1 new
+2027-01-02 13:21:37 INFO Patchstack (CNA): 0 new
+2027-01-02 13:21:37 INFO GitHub Advisory: 0 new
+2027-01-02 13:21:38 INFO Ransomware.live (victims): 10 new
+2027-01-02 13:21:38 INFO Ransomware.live (PRO TAXII): 2 new
+2027-01-02 13:21:38 INFO AlienVault OTX: 0 pulse(s) retained (0 returned, limit 20)
+2027-01-02 13:21:39 INFO RansomLook: 2 new
+2027-01-02 13:21:39 INFO VulDB (CC BY-NC-SA 4.0): 0 nouvelle(s) CVE critique(s), 0 article(s) rendu(s), cache 33
+2027-01-02 13:21:39 INFO Have I Been Pwned: 0 new
+2027-01-02 13:21:39 INFO Ransomfeed.it: 2 new
+2027-01-02 13:21:39 INFO Red Hat (CVE): 0 articles
+2027-01-02 13:21:39 INFO Siemens ProductCERT: 0 articles
+2027-01-02 13:21:39 INFO SEC EDGAR 8-K (Item 1.05): 1 articles
+2027-01-02 13:21:40 INFO VulnCheck KEV: 15 new
+2027-01-02 13:21:40 INFO MalwareBazaar: 37 family/article entries from 7665 distinct samples (3 over mass threshold)
+2027-01-02 13:21:40 INFO EUVD (ENISA): 0 new
+2027-01-02 13:21:41 INFO FortiGuard IPS (signatures): 0 CVE critique(s) couverte(s) par de nouvelles signatures (10 entrees)
+2027-01-02 13:21:41 INFO GCP (bulletins): 0 articles
+2027-01-02 13:21:41 INFO Metasploit (CVE armées): 0 new
+2027-01-02 13:21:41 INFO CVE List (cvelistV5): 1 new (1 commit(s) lus)
+2027-01-02 13:24:10 INFO NVD (éditeurs): 0 new
+2027-01-02 13:24:10 INFO CERT-FR: 0 new
+2027-01-02 13:24:10 INFO CERT-FR SCADA: 0 new
+2027-01-02 13:24:10 INFO NCSC UK: 0 new
+2027-01-02 13:24:10 INFO NSM (Norvège): 0 new
+2027-01-02 13:24:10 INFO CERT-EU: 0 new
+2027-01-02 13:24:11 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Riziká a odporúčania na zabezpečenie neprodukčných prostredí
+2027-01-02 13:24:11 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Backdoor v linuxovom balíku ANACRON
+2027-01-02 13:24:11 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Mimoriadne varovanie pred zvýšeným rizikom kybernetických útokov
+2027-01-02 13:24:11 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Varovanie: Útoky na chladiarenské riadiace systémy v rámci EÚ
+2027-01-02 13:24:11 INFO SK-CERT (Slovaquie): 6 new, 4 off-topic skipped
+2027-01-02 13:24:11 INFO CIRCL (Luxembourg): 0 new
+2027-01-02 13:24:11 INFO CSIRT Italia: 0 new
+2027-01-02 13:24:11 INFO DNSC (Roumanie): 0 new
+2027-01-02 13:24:11 INFO CISA Advisories: 0 new
+2027-01-02 13:24:12 INFO CERT/CC: 0 new
+2027-01-02 13:24:12 INFO JPCERT/CC: 0 new
+2027-01-02 13:24:12 INFO CCB Belgique: 0 new
+2027-01-02 13:24:12 INFO Safeonweb (Belgique): 0 new
+2027-01-02 13:24:12 INFO NCSC Ireland: 0 new
+2027-01-02 13:24:12 INFO CERT.at: 0 new
+2027-01-02 13:24:12 INFO NKI (Hongrie): 0 new
+2027-01-02 13:24:13 INFO NCSC-NL: 0 new
+2027-01-02 13:24:13 INFO CERT Polska: 0 new
+2027-01-02 13:24:13 INFO NCSC-FI: 0 new
+2027-01-02 13:24:13 INFO BSI CERT-Bund: 0 new
+2027-01-02 13:24:13 INFO CERT-SE: 0 new
+2027-01-02 13:24:13 INFO FrenchBreaches: 5 new
+2027-01-02 13:24:14 INFO CNIL: 0 new
+2027-01-02 13:24:14 INFO INCIBE-CERT (Espagne): 0 new
+2027-01-02 13:24:14 INFO Security.nl: 4 new
+2027-01-02 13:24:14 INFO NVISO Labs: 0 new
+2027-01-02 13:24:14 INFO SI-CERT: 0 new
+2027-01-02 13:24:14 INFO Google Security Blog: 0 new
+2027-01-02 13:24:14 INFO Apple Security Research: 0 new
+2027-01-02 13:24:15 INFO OpenAI News: 0 new
+2027-01-02 13:24:15 INFO AWS Security Blog: 0 new
+2027-01-02 13:24:15 INFO RIA (Estonia): 0 new
+2027-01-02 13:24:15 INFO Microsoft Security: 0 new
+2027-01-02 13:24:15 INFO CERT.hr: 0 new
+2027-01-02 13:24:17 INFO Microsoft MSRC: 0 new
+2027-01-02 13:24:17 INFO Mirage feed: 16 CVE enrichies
+2027-01-02 13:24:17 INFO Mirage feed: 1 article(s) enrichi(s)
+2027-01-02 13:24:18 INFO CIRCL sightings: 2 article(s) enrichi(s)
+2027-01-02 13:24:19 INFO EPSS: 9/10 CVE filled (CSV)
+2027-01-02 13:25:39 WARNING Retrying (_RetryAvecGigue(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ReadTimeoutError("HTTPSConnectionPool(host='services.nvd.nist.gov', port=443): Read timed out. (read timeout=20)")': /rest/json/cves/2.0?cveId=CVE-2026-137827
+2027-01-02 13:26:19 WARNING Retrying (_RetryAvecGigue(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ReadTimeoutError("HTTPSConnectionPool(host='services.nvd.nist.gov', port=443): Read timed out. (read timeout=20)")': /rest/json/cves/2.0?cveId=CVE-2026-114938
+2027-01-02 13:26:23 INFO CVSS: 9/10 CVE filled (cache included)
+2027-01-02 13:26:23 INFO SSVC : 7 article(s) enrichi(s), 0 CVE lues
+2027-01-02 13:26:23 INFO Alert: 10 candidate(s) examined, 1 major(s) not yet reported (threshold 14)
+2027-01-02 13:26:23 INFO   major 15 [VulnCheck KEV] CVE-2022-30781: Gitea Gitea
+2027-01-02 13:26:24 INFO Orca alerts bootstrap: 232 qualifying record(s) remembered without sending
+2027-01-02 13:26:24 INFO Orca alert: 0 new critical/high record(s)
+2027-01-02 13:26:26 INFO E-mail sent successfully.
+2027-01-02 13:37:19 INFO CISA KEV: 1 new
+2027-01-02 13:37:19 INFO GitHub Advisory: 0 new
+2027-01-02 13:37:19 INFO Patchstack (CNA): 0 new
+2027-01-02 13:37:19 INFO Ransomware.live (victims): 11 new
+2027-01-02 13:37:20 INFO Ransomfeed.it: 2 new
+2027-01-02 13:37:20 INFO Ransomware.live (PRO TAXII): 2 new
+2027-01-02 13:37:20 INFO AlienVault OTX: 0 pulse(s) retained (0 returned, limit 20)
+2027-01-02 13:37:20 INFO Have I Been Pwned: 0 new
+2027-01-02 13:37:20 INFO VulDB (CC BY-NC-SA 4.0): 9 nouvelle(s) CVE critique(s), 0 article(s) rendu(s), cache 42
+2027-01-02 13:37:21 INFO RansomLook: 2 new
+2027-01-02 13:37:21 INFO Red Hat (CVE): 0 articles
+2027-01-02 13:37:21 INFO MalwareBazaar: 37 family/article entries from 7629 distinct samples (3 over mass threshold)
+2027-01-02 13:37:21 INFO Siemens ProductCERT: 0 articles
+2027-01-02 13:37:21 INFO EUVD (ENISA): 0 new
+2027-01-02 13:37:21 INFO SEC EDGAR 8-K (Item 1.05): 1 articles
+2027-01-02 13:37:22 INFO VulnCheck KEV: 15 new
+2027-01-02 13:37:22 INFO FortiGuard IPS (signatures): 0 CVE critique(s) couverte(s) par de nouvelles signatures (10 entrees)
+2027-01-02 13:37:23 INFO GCP (bulletins): 0 articles
+2027-01-02 13:37:23 INFO Metasploit (CVE armées): 0 new
+2027-01-02 13:37:23 INFO CVE List (cvelistV5): 1 new (1 commit(s) lus)
+2027-01-02 13:38:39 INFO CERT-FR SCADA: 0 new
+2027-01-02 13:38:39 INFO CERT-FR: 0 new
+2027-01-02 13:38:39 INFO NCSC UK: 0 new
+2027-01-02 13:38:39 INFO CERT-EU: 0 new
+2027-01-02 13:38:40 INFO NSM (Norvège): 0 new
+2027-01-02 13:38:40 INFO CIRCL (Luxembourg): 0 new
+2027-01-02 13:38:40 INFO CISA Advisories: 0 new
+2027-01-02 13:38:40 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Riziká a odporúčania na zabezpečenie neprodukčných prostredí
+2027-01-02 13:38:40 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Backdoor v linuxovom balíku ANACRON
+2027-01-02 13:38:40 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Mimoriadne varovanie pred zvýšeným rizikom kybernetických útokov
+2027-01-02 13:38:40 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Varovanie: Útoky na chladiarenské riadiace systémy v rámci EÚ
+2027-01-02 13:38:40 INFO SK-CERT (Slovaquie): 6 new, 4 off-topic skipped
+2027-01-02 13:38:40 INFO DNSC (Roumanie): 0 new
+2027-01-02 13:38:40 INFO CSIRT Italia: 0 new
+2027-01-02 13:38:41 INFO CERT/CC: 0 new
+2027-01-02 13:38:41 INFO JPCERT/CC: 0 new
+2027-01-02 13:38:41 INFO Safeonweb (Belgique): 0 new
+2027-01-02 13:38:41 INFO CCB Belgique: 0 new
+2027-01-02 13:38:41 INFO CERT.at: 0 new
+2027-01-02 13:38:41 INFO NKI (Hongrie): 0 new
+2027-01-02 13:38:42 INFO BSI CERT-Bund: 0 new
+2027-01-02 13:38:42 INFO NCSC-FI: 0 new
+2027-01-02 13:38:42 INFO NCSC-NL: 0 new
+2027-01-02 13:38:42 INFO CERT Polska: 0 new
+2027-01-02 13:38:42 INFO NCSC Ireland: 0 new
+2027-01-02 13:38:42 INFO CERT-SE: 0 new
+2027-01-02 13:38:42 INFO FrenchBreaches: 6 new
+2027-01-02 13:38:42 INFO CNIL: 0 new
+2027-01-02 13:38:43 INFO Google Security Blog: 0 new
+2027-01-02 13:38:43 INFO Security.nl: 4 new
+2027-01-02 13:38:43 INFO NVISO Labs: 0 new
+2027-01-02 13:38:43 INFO SI-CERT: 0 new
+2027-01-02 13:38:43 INFO Apple Security Research: 0 new
+2027-01-02 13:38:44 INFO RIA (Estonia): 0 new
+2027-01-02 13:38:44 INFO OpenAI News: 0 new
+2027-01-02 13:38:44 INFO AWS Security Blog: 0 new
+2027-01-02 13:38:45 INFO CERT.hr: 0 new
+2027-01-02 13:38:45 INFO Microsoft MSRC: 0 new
+2027-01-02 13:38:46 INFO INCIBE-CERT (Espagne): 0 new
+2027-01-02 13:38:46 INFO Microsoft Security: 0 new
+2027-01-02 13:38:47 INFO Mirage feed: 16 CVE enrichies
+2027-01-02 13:38:47 INFO Mirage feed: 1 article(s) enrichi(s)
+2027-01-02 13:38:48 INFO CIRCL sightings: 2 article(s) enrichi(s)
+2027-01-02 13:38:49 INFO EPSS: 8/9 CVE filled (CSV)
+2027-01-02 13:39:18 INFO CVSS: 8/9 CVE filled (cache included)
+2027-01-02 13:39:18 INFO SSVC : 7 article(s) enrichi(s), 0 CVE lues
+2027-01-02 13:39:18 INFO Alert: 9 candidate(s) examined, 0 major(s) not yet reported (threshold 14)
+2027-01-02 13:39:19 INFO Orca alerts bootstrap: 232 qualifying record(s) remembered without sending
+2027-01-02 13:39:19 INFO Orca alert: 0 new critical/high record(s)
+2027-01-02 13:50:04 INFO CISA KEV: 1 new
+2027-01-02 13:50:04 INFO GitHub Advisory: 0 new
+2027-01-02 13:50:05 INFO Patchstack (CNA): 0 new
+2027-01-02 13:50:05 INFO Ransomware.live (victims): 11 new
+2027-01-02 13:50:05 INFO Ransomware.live (PRO TAXII): 2 new
+2027-01-02 13:50:05 INFO Ransomfeed.it: 2 new
+2027-01-02 13:50:05 INFO AlienVault OTX: 0 pulse(s) retained (0 returned, limit 20)
+2027-01-02 13:50:06 INFO Have I Been Pwned: 0 new
+2027-01-02 13:50:06 INFO RansomLook: 2 new
+2027-01-02 13:50:06 INFO VulDB (CC BY-NC-SA 4.0): 0 nouvelle(s) CVE critique(s), 0 article(s) rendu(s), cache 42
+2027-01-02 13:50:06 INFO Red Hat (CVE): 0 articles
+2027-01-02 13:50:07 INFO MalwareBazaar: 37 family/article entries from 7601 distinct samples (3 over mass threshold)
+2027-01-02 13:50:07 INFO Siemens ProductCERT: 0 articles
+2027-01-02 13:50:07 INFO EUVD (ENISA): 0 new
+2027-01-02 13:50:07 INFO VulnCheck KEV: 15 new
+2027-01-02 13:50:08 INFO SEC EDGAR 8-K (Item 1.05): 1 articles
+2027-01-02 13:50:08 INFO FortiGuard IPS (signatures): 0 CVE critique(s) couverte(s) par de nouvelles signatures (10 entrees)
+2027-01-02 13:50:08 INFO GCP (bulletins): 0 articles
+2027-01-02 13:50:08 INFO CVE List (cvelistV5): 0 new
+2027-01-02 13:50:08 INFO Metasploit (CVE armées): 0 new
+2027-01-02 13:51:39 INFO CERT-FR SCADA: 0 new
+2027-01-02 13:51:39 INFO CERT-FR: 0 new
+2027-01-02 13:51:39 INFO NCSC UK: 0 new
+2027-01-02 13:51:40 INFO CERT-EU: 0 new
+2027-01-02 13:51:40 INFO NSM (Norvège): 0 new
+2027-01-02 13:51:40 INFO DNSC (Roumanie): 0 new
+2027-01-02 13:51:40 INFO CIRCL (Luxembourg): 0 new
+2027-01-02 13:51:41 INFO CISA Advisories: 0 new
+2027-01-02 13:51:41 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Riziká a odporúčania na zabezpečenie neprodukčných prostredí
+2027-01-02 13:51:41 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Backdoor v linuxovom balíku ANACRON
+2027-01-02 13:51:41 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Mimoriadne varovanie pred zvýšeným rizikom kybernetických útokov
+2027-01-02 13:51:41 INFO   skipped (sans zraniteľn) [SK-CERT (Slovaquie)]: Varovanie: Útoky na chladiarenské riadiace systémy v rámci EÚ
+2027-01-02 13:51:41 INFO SK-CERT (Slovaquie): 6 new, 4 off-topic skipped
+2027-01-02 13:51:41 INFO JPCERT/CC: 0 new
+2027-01-02 13:51:41 INFO CERT/CC: 0 new
+2027-01-02 13:51:41 INFO CERT.at: 0 new
+2027-01-02 13:51:41 INFO NKI (Hongrie): 0 new
+2027-01-02 13:51:41 INFO CSIRT Italia: 0 new
+2027-01-02 13:51:41 INFO CCB Belgique: 0 new
+2027-01-02 13:51:41 INFO Safeonweb (Belgique): 0 new
+2027-01-02 13:51:42 INFO NCSC Ireland: 0 new
+2027-01-02 13:51:42 INFO NCSC-FI: 0 new
+2027-01-02 13:51:42 INFO CERT Polska: 0 new
+2027-01-02 13:51:42 INFO NCSC-NL: 0 new
+2027-01-02 13:51:42 INFO CERT-SE: 0 new
+2027-01-02 13:51:42 INFO CNIL: 0 new
+2027-01-02 13:51:43 INFO BSI CERT-Bund: 0 new
+2027-01-02 13:51:43 INFO SI-CERT: 0 new
+2027-01-02 13:51:43 INFO FrenchBreaches: 6 new
+2027-01-02 13:51:43 INFO RIA (Estonia): 0 new
+2027-01-02 13:51:43 INFO Google Security Blog: 0 new
+2027-01-02 13:51:43 INFO Security.nl: 4 new
+2027-01-02 13:51:43 INFO NVISO Labs: 0 new
+2027-01-02 13:51:43 INFO Apple Security Research: 0 new
+2027-01-02 13:51:44 INFO AWS Security Blog: 0 new
+2027-01-02 13:51:44 INFO OpenAI News: 0 new
+2027-01-02 13:51:44 INFO CERT.hr: 0 new
+2027-01-02 13:51:45 INFO Microsoft MSRC: 0 new
+2027-01-02 13:51:46 INFO Microsoft Security: 0 new
+2027-01-02 13:52:30 INFO INCIBE-CERT (Espagne): 0 new
+2027-01-02 13:52:31 INFO Mirage feed: 16 CVE enrichies
+2027-01-02 13:52:31 INFO Mirage feed: 1 article(s) enrichi(s)
+2027-01-02 13:52:31 INFO CIRCL sightings: 2 article(s) enrichi(s)
+2027-01-02 13:52:33 INFO EPSS: 8/8 CVE filled (CSV)
+2027-01-02 13:52:46 INFO CVSS: 8/8 CVE filled (cache included)
+2027-01-02 13:52:46 INFO SSVC : 7 article(s) enrichi(s), 0 CVE lues
+2027-01-02 13:52:46 INFO Alert: 8 candidate(s) examined, 0 major(s) not yet reported (threshold 14)
+2027-01-02 13:52:48 INFO Orca alerts bootstrap: 232 qualifying record(s) remembered without sending
+2027-01-02 13:52:48 INFO Orca alert: 0 new critical/high record(s)
+2027-01-02 13:57:37 INFO Daily report already sent on 2027-01-02: nothing to do.

@@ -1,0 +1,919 @@
+314 item(s) over 27 h · 29/201 sources active · 125 CVE · critical: 61 · important: 127 · CVE ransomware: 0 · cyberattacks recorded: 0 · IBM countries flagged: 9/29
+TTP: T1486 (16), T1190 (7), T1078 (1), T1195 (1), T1498 (1)
+Sources in error: UnderNews: HTTP 503 ; it4sec: HTTP 403
+Source health: 201 attempted · 199 ok · 2 error(s) · 5 not configured (AlienVault OTX, MalwareBazaar, Ransomware.live (PRO TAXII), VulDB (CC BY-NC-SA 4.0), VulnCheck KEV) · 2 disabled (CERT Santé (FR), NÚKIB – Portail (Tchéquie))
+Silent sources (feed still answering, beyond its expected cadence): watchTowr Labs (58 d, cadence 30), Exploit-DB (52 d, cadence 14), Embee Research (48 d, cadence 45), Resecurity (45 d, cadence 30), Uptycs (40 d, cadence 30), NCSC-FI (39 d, cadence 30), Praetorian (39 d, cadence 30), Bitdefender Labs (37 d, cadence 30), FourCore (35 d, cadence 30), Darktrace (32 d, cadence 30)
+Broken sources (consecutive failures, not a one-off): it4sec (dead, 4 runs) [search: https://www.google.com/search?q=%22it4sec%22+RSS+feed]
+
+##### TOP PRIORITIES TODAY #####
+- 🔴 ⚔️ SSVC:active 🤖 SSVC:automatable 💥 CVE-2026-160777: Halo Service Solutions HaloPSA [usehalo halopsa · EPSS 9 % · CVSS 9.8 · 4 sources]
+  https://nvd.nist.gov/vuln/detail/CVE-2026-160777
+  NVD: https://nvd.nist.gov/vuln/detail/CVE-2026-160777 · Exploit-DB: https://www.exploit-db.com/search?cve=2026-160777 · GitHub: https://github.com/advisories?query=CVE-2026-160777
+- 🔴 CVE-2026-156503: The TranslatePress – Translate Multilingual sites with AI Translation plugin for WordPress is... [CVSS 9.8]
+  https://github.com/advisories/GHSA-wwf6-2456-rjmv
+  NVD: https://nvd.nist.gov/vuln/detail/CVE-2026-156503 · Exploit-DB: https://www.exploit-db.com/search?cve=2026-156503 · GitHub: https://github.com/advisories?query=CVE-2026-156503
+- 🔴 CVE-2027-26760: drag-drop-content-types-strapi5 before 1.1.1 contains a missing authentication vulnerability that... [CVSS 9.8]
+  https://github.com/advisories/GHSA-mwm6-q87c-cv66
+  NVD: https://nvd.nist.gov/vuln/detail/CVE-2027-26760 · Exploit-DB: https://www.exploit-db.com/search?cve=2027-26760 · GitHub: https://github.com/advisories?query=CVE-2027-26760
+- 🔴 💥 CVE-2026-163975: OpenLearnX before 3.0.1 contains an authentication bypass vulnerability in the wallet_login()... [CVSS 9.1]
+  https://github.com/advisories/GHSA-42m4-6qh9-h8q8
+  NVD: https://nvd.nist.gov/vuln/detail/CVE-2026-163975 · Exploit-DB: https://www.exploit-db.com/search?cve=2026-163975 · GitHub: https://github.com/advisories?query=CVE-2026-163975
+- 🔴 💥 CVE-2026-163973: Data-Analysis-Agent before 1.7.2 contains an unauthenticated remote code execution vulnerability... [CVSS 9.8] [TTP T1190]
+  https://github.com/advisories/GHSA-pqhw-jc48-cx24
+  NVD: https://nvd.nist.gov/vuln/detail/CVE-2026-163973 · Exploit-DB: https://www.exploit-db.com/search?cve=2026-163973 · GitHub: https://github.com/advisories?query=CVE-2026-163973
+
+##### STILL RELEVANT #####
+- CVE-2026-142748 · seen for 3 d · EPSS 100 % · still in KEV · 🔥 ransomware
+  NVD: https://nvd.nist.gov/vuln/detail/CVE-2026-142748 · Exploit-DB: https://www.exploit-db.com/search?cve=2026-142748 · GitHub: https://github.com/advisories?query=CVE-2026-142748
+- CVE-2026-111497 · seen for 3 d · EPSS 100 % · still in KEV
+  NVD: https://nvd.nist.gov/vuln/detail/CVE-2026-111497 · Exploit-DB: https://www.exploit-db.com/search?cve=2026-111497 · GitHub: https://github.com/advisories?query=CVE-2026-111497
+- CVE-2026-90436 · seen for 3 d · EPSS 100 % · still in KEV
+  NVD: https://nvd.nist.gov/vuln/detail/CVE-2026-90436 · Exploit-DB: https://www.exploit-db.com/search?cve=2026-90436 · GitHub: https://github.com/advisories?query=CVE-2026-90436
+- CVE-2026-105519 · seen for 3 d · EPSS 99 % · still in KEV
+  NVD: https://nvd.nist.gov/vuln/detail/CVE-2026-105519 · Exploit-DB: https://www.exploit-db.com/search?cve=2026-105519 · GitHub: https://github.com/advisories?query=CVE-2026-105519
+- CVE-2026-145705 · seen for 3 d · EPSS 81 % · still in KEV
+  NVD: https://nvd.nist.gov/vuln/detail/CVE-2026-145705 · Exploit-DB: https://www.exploit-db.com/search?cve=2026-145705 · GitHub: https://github.com/advisories?query=CVE-2026-145705
+
+##### ALERTS & VULNERABILITIES #####
+
+== CISA KEV (1) ==
+- 🔴 ⚔️ SSVC:active 🤖 SSVC:automatable 💥 CVE-2026-160777: Halo Service Solutions HaloPSA [usehalo halopsa · EPSS 9 % · CVSS 9.8 · 4 sources]
+  https://nvd.nist.gov/vuln/detail/CVE-2026-160777
+  Also covered by: The Hacker News (https://thehackernews.com/2027/01/cisa-orders-federal-agencies-to-patch.html), Security Affairs (https://securityaffairs.com/207013/security/u-s-cisa-adds-halo-service-solutions-halopsa-flaw-to-its-known-exploited-vulnerabilities-catalog.html), Mastodon (infosec) (https://infosec.exchange/@hookprobe/117890972494017254)
+
+== GitHub Advisory (100) ==
+- 🔴 🆕 CVE-2026-156503: The TranslatePress – Translate Multilingual sites with AI Translation plugin for WordPress is... [CVSS 9.8]
+  https://github.com/advisories/GHSA-wwf6-2456-rjmv
+- 🔴 🆕 CVE-2027-26760: drag-drop-content-types-strapi5 before 1.1.1 contains a missing authentication vulnerability that... [CVSS 9.8]
+  https://github.com/advisories/GHSA-mwm6-q87c-cv66
+- 🔴 💥 🆕 CVE-2026-163975: OpenLearnX before 3.0.1 contains an authentication bypass vulnerability in the wallet_login()... [CVSS 9.1]
+  https://github.com/advisories/GHSA-42m4-6qh9-h8q8
+- 🔴 💥 🆕 CVE-2026-163973: Data-Analysis-Agent before 1.7.2 contains an unauthenticated remote code execution vulnerability... [CVSS 9.8] [TTP T1190]
+  https://github.com/advisories/GHSA-pqhw-jc48-cx24
+- 🔴 🆕 CVE-2027-26730: Cozy-Nest through 2.4.4 contains a missing authentication vulnerability in the get_image and... [CVSS 9.8]
+  https://github.com/advisories/GHSA-622f-vm52-mhmp
+- 🔴 🆕 CVE-2027-26756: Jellyfin-MonWUI-Plugin (JMSFusion) through 3.7.0 contains a missing authentication vulnerability... [CVSS 9.8]
+  https://github.com/advisories/GHSA-72xv-pw7x-ghm9
+- 🔴 🆕 CVE-2026-163905: NocoBase before 2.2.59 contains an incorrect authorization vulnerability in the @nocobase... [CVSS 9.8]
+  https://github.com/advisories/GHSA-w4fp-8fph-xqfr
+- 🔴 🆕 CVE-2026-163799: A security vulnerability has been detected in D-Link DAP-1360 6.08b01/6.15E.UB01. The affected... [CVSS 9.9]
+  https://github.com/advisories/GHSA-8q8j-4qq4-7xpr
+- 🔴 🆕 CVE-2027-26759: AudioBookRequest before 2.0.4 contains a missing authentication vulnerability in the POST /init... [CVSS 8.1]
+  https://github.com/advisories/GHSA-x43h-2mw2-rqgh
+- 🔴 🆕 CVE-2026-163962: TrailSnap before 0.23.1 contains an improper restriction of excessive authentication attempts... [CVSS 7.4]
+  https://github.com/advisories/GHSA-v68v-f4jj-93v2
+- 🔴 💥 🆕 CVE-2026-163951: HomeTube before 2.16.0 contains a path traversal vulnerability in app/main.py that allows...
+  https://github.com/advisories/GHSA-h4hv-5q4j-r4f2
+- 🔴 🆕 CVE-2026-163937: Cloud Commander before 19.25.2 contains an improper restriction of excessive authentication...
+  https://github.com/advisories/GHSA-2689-xc85-rgp8
+- 🔴 💥 🆕 CVE-2026-163919: jmal-cloud-server before 2.16.11 contains a path traversal vulnerability in MultipartUpload that...
+  https://github.com/advisories/GHSA-3vjp-wjmp-jw42
+- 🔴 🆕 CVE-2026-163990: lscgid in LiteSpeed Web Server Enterprise before 6.3.7 and OpenLiteSpeed before 1.9.3 allows a...
+  https://github.com/advisories/GHSA-g2wg-f9qp-q764
+- 🔴 🆕 CVE-2026-162597: Allocation of Resources Without Limits or Throttling vulnerability in Plugins360 Labs All-in-One...
+  https://github.com/advisories/GHSA-368m-f595-832j
+- 🔴 🆕 CVE-2026-162599: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')...
+  https://github.com/advisories/GHSA-362r-6g4v-x53w
+- 🔴 🆕 CVE-2027-26761: The drag-drop-content-types-strapi5 plugin before 1.1.2 contains an authorization bypass...
+  https://github.com/advisories/GHSA-993x-x8qp-vgm9
+- 🔴 🆕 CVE-2026-163957: rumdl 0.1.12 before 0.5.0 contains a local command execution vulnerability that allows untrusted...
+  https://github.com/advisories/GHSA-7w76-prm7-5853
+- 🔴 🆕 CVE-2026-163954: Sozoro Bridge before 1.163.1 contains an uncaught exception vulnerability that allows...
+  https://github.com/advisories/GHSA-xjr3-6ww5-wg39
+- 🔴 🆕 CVE-2026-163955: Sozoro Bridge before 1.162.2 contains a missing authentication vulnerability in GET /api/gallery...
+  https://github.com/advisories/GHSA-cv5x-74hm-xjg5
+- 🔴 🆕 CVE-2026-163952: Sozoro Bridge before 1.163.1 contains a command execution vulnerability that allows attackers to...
+  https://github.com/advisories/GHSA-c9xp-hhqr-qp3f
+- 🔴 🆕 CVE-2026-163953: Sozoro Bridge 1.58.0 before 1.163.1 contains a missing authentication vulnerability in...
+  https://github.com/advisories/GHSA-wc33-v8xr-jw7v
+- 🔴 💥 🆕 CVE-2026-163947: hostapd 2.7 through 2.12.2 contains an authentication bypass vulnerability in...
+  https://github.com/advisories/GHSA-cxc9-c58v-8frr
+- 🔴 🆕 CVE-2026-163946: ArchiSteamFarm before 6.3.10.4 contains an uncaught exception vulnerability in Commands...
+  https://github.com/advisories/GHSA-xp43-g5qx-f3rg
+- 🔴 🆕 CVE-2026-163948: hostapd 2.10 through 2.12.2 built with PASN and FILS support contains a use-after-free...
+  https://github.com/advisories/GHSA-9cw9-7p7g-qjrx
+- 🔴 🆕 CVE-2027-1983: Craft CMS let request params set an asset's stored filename when saving it through...
+  https://github.com/advisories/GHSA-6748-6w7p-pw99
+- 🔴 🆕 CVE-2026-163938: Cloud Commander before 19.25.3 contains a stored cross-site scripting vulnerability in route() in...
+  https://github.com/advisories/GHSA-j79w-ffh7-q4f9
+- 🔴 💥 🆕 CVE-2026-163936: Cloud Commander 19.20.2 before 19.25.2 contains a path traversal vulnerability in onPUT() that...
+  https://github.com/advisories/GHSA-pm5r-cwvf-58xm
+- 🔴 💥 🆕 CVE-2026-163932: dword before 16.0.7 contains a path traversal vulnerability in staticFn() in server/index.js that...
+  https://github.com/advisories/GHSA-22vj-crq2-m7gc
+- 🔴 💥 🆕 CVE-2026-163935: @cloudcmd/fileop before 9.1.3 contains a path traversal vulnerability in socket.io copy, move,...
+  https://github.com/advisories/GHSA-9cv9-6qwm-f7g5
+- 🔴 💥 🆕 CVE-2026-163934: qword before 1.1.26 contains a path traversal vulnerability in staticFn() in server/index.js that...
+  https://github.com/advisories/GHSA-jhr9-pj2f-q3fp
+- 🔴 💥 🆕 CVE-2026-163933: Deepword before 11.0.4 contains a path traversal vulnerability in staticFn() in server/index.js...
+  https://github.com/advisories/GHSA-756f-8qxv-r9c7
+- 🔴 💥 🆕 CVE-2026-163930: Coderaiser restafary before 13.1.4 contains a path traversal vulnerability in remove() in server...
+  https://github.com/advisories/GHSA-gf78-c753-hmpx
+- 🔴 🆕 CVE-2026-163924: jmal-cloud-server before 2.16.11 contains an authorization bypass vulnerability in OssController...
+  https://github.com/advisories/GHSA-v24j-f3mx-vmhh
+- 🔴 💥 🆕 CVE-2026-163931: edward before 16.0.7 contains a path traversal vulnerability in staticFn() in server/index.js...
+  https://github.com/advisories/GHSA-xgv2-gw26-fq59
+- 🔴 🆕 CVE-2026-163925: Jamebal jmal-cloud-server before 2.16.11 contains an authorization bypass vulnerability in...
+  https://github.com/advisories/GHSA-988j-x94v-58pg
+- 🔴 🆕 CVE-2026-163923: jmal-cloud-server before 2.16.11 contains a mass assignment vulnerability in UserServiceImpl...
+  https://github.com/advisories/GHSA-hf5j-vw64-4mjm
+- 🔴 🆕 CVE-2026-163920: jmal-cloud-server before 2.16.11 contains a server-side request forgery vulnerability in...
+  https://github.com/advisories/GHSA-r968-w564-3vwp
+- 🔴 🆕 CVE-2026-163922: jmal-cloud-server before 2.16.11 contains an authorization bypass vulnerability in...
+  https://github.com/advisories/GHSA-wgc6-6736-vqpw
+- 🔴 💥 🆕 CVE-2027-26739: DeskDuet 9.0.0 before 9.1.0 contains an authentication bypass vulnerability in vncd that allows...
+  https://github.com/advisories/GHSA-rrgr-3g93-9xfw
+- 🔴 💥 🆕 CVE-2027-26738: Spektral through 1.3.1 contains an insecure deserialization vulnerability in load_binary() that...
+  https://github.com/advisories/GHSA-r5vf-jqcp-hmmx
+- 🔴 💥 🆕 CVE-2027-26736: DeepKE through 2.2.7 contains an insecure deserialization vulnerability in load_pkl() within...
+  https://github.com/advisories/GHSA-vc26-9478-fpjm
+- 🔴 💥 🆕 CVE-2027-26737: GluonCV through 0.10.5.post0 contains an insecure deserialization vulnerability in load_pickle()...
+  https://github.com/advisories/GHSA-qp8g-5r76-jg9q
+- 🔴 💥 🆕 CVE-2027-26735: Sniffles 2.0.1 through 2.8.1 contains an insecure deserialization vulnerability in SNFileBase...
+  https://github.com/advisories/GHSA-jgmq-g7r9-3924
+- 🔴 🆕 CVE-2027-26732: DVC through 3.68.0 contains an improper link resolution vulnerability in the Output.is_in_repo...
+  https://github.com/advisories/GHSA-7fpp-jr76-c3j3
+- 🔴 💥 🆕 CVE-2027-26734: BEIR through 2.2.0 contains an insecure deserialization vulnerability in pickle_load() that...
+  https://github.com/advisories/GHSA-xrcx-hc2p-jm5j
+- 🔴 💥 🆕 CVE-2027-26731: Phpscript-sgh through 1.5.0 contains an unauthenticated sql injection vulnerability in src/admin... [TTP T1190]
+  https://github.com/advisories/GHSA-c6g5-9g83-x5mc
+- 🔴 🆕 CVE-2026-163907: HyScribe before 0.2.13 contains an inefficient algorithmic complexity vulnerability in...
+  https://github.com/advisories/GHSA-gcwm-fv67-68cr
+- 🔴 💥 🆕 CVE-2026-163904: PostGIS before 3.3.11, 3.4.7, 3.5.8, 3.6.5, and 3.7.1 contains a stored sql injection... [TTP T1190]
+  https://github.com/advisories/GHSA-9h3v-4v7w-77cf
+- 🔴 💥 🆕 CVE-2026-163906: NocoBase before 2.2.57 contains a path traversal vulnerability in the @nocobase/server gateway...
+  https://github.com/advisories/GHSA-477h-88cj-h8jf
+- 🔴 💥 🆕 CVE-2026-163901: FooocusPlus before 1.1.9.02 contains a path traversal vulnerability in load_file_from_url() in...
+  https://github.com/advisories/GHSA-f6jp-66x2-63q2
+- 🔴 🆕 CVE-2026-163899: bloodpdf before 1.7.0 contains an inefficient algorithmic complexity vulnerability that allows...
+  https://github.com/advisories/GHSA-92h6-fwfg-5xh3
+- 🟠 🆕 CVE-2026-163800: A vulnerability was detected in D-Link DAP-1360 6.15E.UB01/6.08b01. The impacted element is an...
+  https://github.com/advisories/GHSA-74vp-cx2g-ggp7
+- 🟠 🆕 CVE-2026-163796: A vulnerability was identified in GPAC 26.07.0. This vulnerability affects the function sh_apply...
+  https://github.com/advisories/GHSA-7vvx-68pp-jqjp
+- 🟠 🆕 CVE-2026-163798: A weakness has been identified in birdLark LarkMidTable 2.1.2. Impacted is the function...
+  https://github.com/advisories/GHSA-xhf4-6r87-5j55
+- 🟠 🆕 CVE-2026-163795: A vulnerability was determined in GPAC up to 372ac036e368ccea7ec6618f0e56475e40726f6e. This...
+  https://github.com/advisories/GHSA-64mm-2xqm-9p3v
+- 🟠 🆕 CVE-2026-163797: A security flaw has been discovered in mangoDataAi mango-Data up to...
+  https://github.com/advisories/GHSA-jj8v-vghg-p85g
+- 🟠 🆕 CVE-2026-163794: A vulnerability was found in GPAC up to 26.07.0. Affected by this issue is the function...
+  https://github.com/advisories/GHSA-pwmx-5fr5-mvc2
+- 🟠 🆕 CVE-2026-163793: A vulnerability has been found in kerbart mcp-network-tool up to...
+  https://github.com/advisories/GHSA-5qhf-hcmg-x83v
+- 🟠 🆕 CVE-2026-147263: The Email Log plugin for WordPress is vulnerable to Stored Cross-Site Scripting via logged email...
+  https://github.com/advisories/GHSA-j6p8-mw3g-gvrh
+- 🟠 🆕 CVE-2026-162595: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')...
+  https://github.com/advisories/GHSA-ggwp-fv65-fhcp
+- 🟠 💥 🆕 CVE-2026-163977: OpenLearnX 2.0.1 before 3.0.1 contains an authentication bypass vulnerability in...
+  https://github.com/advisories/GHSA-pg7p-jpvf-c9x3
+- 🟠 🆕 CVE-2027-1984: ElementsController::actionSave() (/actions/elements/save) lets a request set an asset's...
+  https://github.com/advisories/GHSA-hfmr-834j-r7jj
+- 🟠 💥 🆕 CVE-2026-163976: OpenLearnX before 3.0.1 contains an authentication bypass vulnerability in...
+  https://github.com/advisories/GHSA-x5xc-q7hj-pwh3
+- 🟠 🆕 CVE-2026-163974: Data-Analysis-Agent before 1.7.2 contains a server-side request forgery vulnerability in...
+  https://github.com/advisories/GHSA-p4xx-48vx-jhxg
+- 🟠 💥 🆕 CVE-2026-163971: Formbricks before 5.3.0 contains an authentication bypass vulnerability that allows...
+  https://github.com/advisories/GHSA-47j9-q7gh-99h8
+- 🟠 🆕 CVE-2026-163972: Formbricks before 5.0.0 contains an authorization bypass vulnerability that allows...
+  https://github.com/advisories/GHSA-7hmq-r97r-mv6j
+- 🟠 🆕 CVE-2026-163969: Formbricks before 5.3.0 contains a user enumeration vulnerability that allows unauthenticated...
+  https://github.com/advisories/GHSA-xxxq-c94p-4wr2
+- 🟠 💥 🆕 CVE-2026-163970: Formbricks before 5.3.0 contains an authentication bypass vulnerability that allows...
+  https://github.com/advisories/GHSA-37wm-ch65-23fx
+- 🟠 🆕 CVE-2026-163967: EGroupware 26.0.20251208 before 26.10.20261012 contains an unrestricted file upload vulnerability...
+  https://github.com/advisories/GHSA-hx9r-g33r-rv6f
+- 🟠 🆕 CVE-2026-163968: Formbricks before 5.3.0 contains an information disclosure vulnerability that allows...
+  https://github.com/advisories/GHSA-w6g8-889w-3p5g
+- 🟠 🆕 CVE-2026-163966: EGroupware before 23.1.20261021 and 26.0.20251208 before 26.10.20261012 contains an information...
+  https://github.com/advisories/GHSA-g96v-9qv2-jjwj
+- 🟠 🆕 CVE-2026-163965: EGroupware 23.1.20260710.3 through 23.1.20261021 and 26.7.20260710.3 before 26.10.20261012...
+  https://github.com/advisories/GHSA-5gjr-8j73-q4xh
+- 🟠 🆕 CVE-2026-163960: MonitoRSS through 7.5.3 and 8.0.0-rc.1 before 8.0.0-rc.2 contains a server-side request forgery...
+  https://github.com/advisories/GHSA-4rpf-q458-9w4p
+- 🟠 🆕 CVE-2026-163963: ClassicPress 2.6.0 before 2.8.0 contains an authorization bypass vulnerability in the wp-admin...
+  https://github.com/advisories/GHSA-gm9w-4v5c-89fr
+- 🟠 🆕 CVE-2026-163964: EGroupware before 23.1.20261021 and 26.0.20251208 before 26.10.20261012 contains an authorization...
+  https://github.com/advisories/GHSA-gm3j-rg67-j2c4
+- 🟠 🆕 CVE-2026-163961: TrailSnap before 0.23.1 contains a missing authentication vulnerability in the /tasks API router...
+  https://github.com/advisories/GHSA-8wpf-hj88-c48w
+- 🟠 🆕 CVE-2026-163959: MonitoRSS through 7.5.3 and 8.0.0-rc.1 before 8.0.0-rc.2 contains a server-side request forgery...
+  https://github.com/advisories/GHSA-hm2v-5qfx-vjh8
+- 🟠 🆕 CVE-2026-163956: Sozoro Bridge 1.31.0 before 1.162.2 contains an argument injection vulnerability in gitPush()...
+  https://github.com/advisories/GHSA-v3p2-4v8h-phpq
+- 🟠 🆕 CVE-2026-163958: MonitoRSS 7.0.0 before 7.5.3 and 8.0.0-rc.1 before 8.0.0-rc.3 contains a missing authentication...
+  https://github.com/advisories/GHSA-hx8f-4pfx-6q6g
+- 🟠 🆕 CVE-2026-163949: hostapd 2.10 through 2.12.2 with PASN and FILS support contains a NULL pointer dereference in...
+  https://github.com/advisories/GHSA-4w5r-v4pr-gwgf
+- 🟠 🆕 CVE-2026-163950: nodeterm 0.4.0 before 0.5.4 contains a missing authorization vulnerability in the git:clone-abort...
+  https://github.com/advisories/GHSA-6vq6-fhpv-m22q
+- 🟠 🆕 CVE-2026-163792: A flaw has been found in yorickchan mcp_youtube_dlp up to...
+  https://github.com/advisories/GHSA-wvfc-xmjc-fxj6
+- 🟠 🆕 CVE-2026-163945: Archery 1.13.0 before 1.14.1 contains a missing authorization vulnerability in...
+  https://github.com/advisories/GHSA-5jw4-9mwr-6rfr
+- 🟠 🆕 CVE-2026-163928: jmal-cloud-server before 2.16.11 contains an authorization bypass vulnerability in...
+  https://github.com/advisories/GHSA-54jf-x79g-q6cr
+- 🟠 🆕 CVE-2026-163927: jmal-cloud-server before 2.16.11 contains an authorization bypass vulnerability in SseController...
+  https://github.com/advisories/GHSA-cwmx-qx4x-w984
+- 🟠 🆕 CVE-2026-163929: jmal-cloud-server before 2.16.11 contains a server-side request forgery vulnerability in...
+  https://github.com/advisories/GHSA-v57r-268j-h7j8
+- 🟠 🆕 CVE-2026-163926: jmal-cloud-server before 2.16.11 contains a stored cross-site scripting vulnerability in the /api...
+  https://github.com/advisories/GHSA-p2m8-cx22-cp63
+- 🟠 🆕 CVE-2026-163921: jmal-cloud-server before 2.16.11 contains an authorization bypass vulnerability in...
+  https://github.com/advisories/GHSA-636q-xqgw-9xr2
+- 🟠 🆕 CVE-2026-163791: A vulnerability was detected in woonstadrotterdam mcp-sqlalchemy up to 0.2.4. This impacts the...
+  https://github.com/advisories/GHSA-jgjh-x483-85fp
+- 🟠 🆕 CVE-2026-161593: Joomla Extension - lyzerslab.com - Unauthenticated bypass of the Shield protection in MuRu Guard...
+  https://github.com/advisories/GHSA-m6m6-vjv7-78f4
+- 🟠 🆕 CVE-2027-26740: hostapd 2.12 through 2.12.2 contains a stack-based buffer overflow vulnerability in...
+  https://github.com/advisories/GHSA-6rhv-7q2v-cc42
+- 🟠 💥 🆕 CVE-2027-26741: wpa_supplicant through 2.12.2 contains an authentication bypass vulnerability in the EAP-FAST...
+  https://github.com/advisories/GHSA-9pgv-cxq5-xx49
+- 🟠 🆕 CVE-2027-26733: Nautobot through 3.3.2 contains a server-side request forgery vulnerability that allows...
+  https://github.com/advisories/GHSA-h24r-x5m8-7p3g
+- 🟠 🆕 CVE-2026-163903: 7-Zip before 26.07 contains a use of uninitialized resource vulnerability in XzUnpacker_CodeFull(...
+  https://github.com/advisories/GHSA-87vm-gp7m-9xqc
+- 🟠 🆕 CVE-2026-163908: Modoboa 2.14.0 before 2.14.2 contains an authorization bypass vulnerability in...
+  https://github.com/advisories/GHSA-5jr3-328p-xhjr
+- 🟠 🆕 CVE-2026-163897: HumHub Custom Pages before 1.12.25 and 1.13.0 before 1.13.10 contains a missing authorization...
+  https://github.com/advisories/GHSA-g585-fq46-qvw2
+- 🟠 💥 🆕 CVE-2026-163902: Mailauth before 8.2.4 contains an authentication bypass vulnerability in the DKIM verifier...
+  https://github.com/advisories/GHSA-2p24-q6hh-v9j5
+- 🟠 🆕 CVE-2026-163896: HumHub Custom Pages before 1.12.25 and 1.13.0 before 1.13.10 contains an authorization bypass...
+  https://github.com/advisories/GHSA-5j3j-5wp8-mfpp
+- 🟠 🆕 CVE-2026-163894: Aureus ERP before 1.8.1 contains a stored cross-site scripting vulnerability in the chatter...
+  https://github.com/advisories/GHSA-9vw3-qxqq-qqwh
+
+== SANS ISC Diary (1) ==
+- Another site impersonating a legitimate software company to distribute malware, (Fri, Jan 1st)
+  https://isc.sans.edu/diary/rss/33666
+
+== oss-security (5) ==
+- 🟠 💥 🆕 CVE-2026-102617: Apache Kyuubi: Remote code execution in the Hive JDBC driver [TTP T1190]
+  https://seclists.org/oss-sec/2027/q1/2
+- 🟠 🆕 CVE-2026-86266: Apache Kyuubi: LDAP authentication access-restriction bypass
+  https://seclists.org/oss-sec/2027/q1/1
+- 🟠 🆕 CPython [CVE-2026-159501] asyncio.StreamWriter.start_tls() reads plaintext buffered before a client-side TLS upgrade as TLS-protected data [EPSS <1 %]
+  https://seclists.org/oss-sec/2027/q1/0
+- 🆕 Re: LLMs reviewing LLM authored code and security gates (was: Northstar web browser)
+  https://seclists.org/oss-sec/2027/q1/9
+- 🆕 LLMs reviewing LLM authored code and security gates (was: Northstar web browser)
+  https://seclists.org/oss-sec/2027/q1/8
+
+== Sploitus (29) ==
+- 🔴 🧪 SSVC:poc 💥 🆕 DirtyFrag — Linux kernel page-cache privilege escalation exploits via XFRM and RxRPC [EPSS 100 %]
+  https://sploitus.com/exploit?id=07F76E7A-5390-58B7-975A-AA4A9FB45893&utm_source=rss&utm_medium=rss
+- 🔴 🧪 SSVC:poc 🆕 dirty2adb Android ADB port exploit app [EPSS 100 %]
+  https://sploitus.com/exploit?id=E8321944-CA74-56F6-AD5A-785F8397125B&utm_source=rss&utm_medium=rss
+- 🟠 💥 🆕 Android kernel timer exploit for privilege escalation to root [EPSS <1 %]
+  https://sploitus.com/exploit?id=22C2622F-FC6B-5C76-B93C-C096EE7CA39F&utm_source=rss&utm_medium=rss
+- 🟠 💥 🆕 ReClip yt-dlp argument injection to RCE exploit [TTP T1190]
+  https://sploitus.com/exploit?id=A6A84A1B-9102-5437-98AA-9B7ACCE70570&utm_source=rss&utm_medium=rss
+- 🟠 💥 🆕 Linux kernel exploit targeting RXRPC and network subsystems for privilege escalation [EPSS <1 %]
+  https://sploitus.com/exploit?id=E83282AE-B703-5DEB-B51E-1551EB376EAE&utm_source=rss&utm_medium=rss
+- 🟠 💥 🆕 Windows Keylogger with Network Exfiltration and Log Cleaner exploit
+  https://sploitus.com/exploit?id=CF770697-8F2A-50BF-9EC7-959E7D17E48B&utm_source=rss&utm_medium=rss
+- 🟠 🆕 Android kernel exploit and KernelSU root for CVE-2026-99491 on corot [EPSS <1 %]
+  https://sploitus.com/exploit?id=485EC7A4-BE2D-557F-B99F-6F96D8DC0DE5&utm_source=rss&utm_medium=rss
+- 🔴 ⚔️ SSVC:active 🆕 Qualcomm Adreno GPU exploit for Android kernel root escalation [EPSS <1 %]
+  https://sploitus.com/exploit?id=22BF9362-9914-5343-BE4E-604D17857CBC&utm_source=rss&utm_medium=rss
+- 🟠 🧪 SSVC:poc 🆕 Qualcomm TrustZone keymaster exploit and ROP gadget discovery toolkit [EPSS 2 %]
+  https://sploitus.com/exploit?id=44686BAE-B1B1-55FE-A85C-14E19E5E8241&utm_source=rss&utm_medium=rss
+- 🟠 💥 🆕 Windows UAC bypass and privilege escalation tool in C++ exploit
+  https://sploitus.com/exploit?id=E9A3EC02-9816-552F-A8D6-B3C40FDC6138&utm_source=rss&utm_medium=rss
+- 🟠 🆕 BKQ-N49 Root Mini — Android exploit APK for CVE-99491 via Shizuku [EPSS <1 %]
+  https://sploitus.com/exploit?id=5A0F0B51-0C0F-5CA0-A00C-C173F67FD12F&utm_source=rss&utm_medium=rss
+- 🟠 🆕 Android 12 Kernel Exploit and Root Package for Garnet Devices [EPSS <1 %]
+  https://sploitus.com/exploit?id=9DACF600-5163-574E-A18D-A39BD0F019D4&utm_source=rss&utm_medium=rss
+- 🟠 🆕 RebirthRoot Android kernel exploit and root manager app [EPSS <1 %]
+  https://sploitus.com/exploit?id=BD9B0996-9B88-552D-BDD6-966108B66488&utm_source=rss&utm_medium=rss
+- 🟠 💥 🆕 Blind SQL Injection Scripts for Password Extraction via Conditional Errors exploit [TTP T1190]
+  https://sploitus.com/exploit?id=967B01F5-56A5-5B30-8E0D-22106E273F67&utm_source=rss&utm_medium=rss
+- 🆕 WimgProbe iOS kernel read-write and KASLR slide recovery tool exploit
+  https://sploitus.com/exploit?id=EC11102C-8186-5A27-B02A-107B24DA260D&utm_source=rss&utm_medium=rss
+- 🆕 Freeside iOS sideloading app with kernel exploit engine
+  https://sploitus.com/exploit?id=EDD7623F-3742-5146-A336-D1CDFAE70DC2&utm_source=rss&utm_medium=rss
+- 🆕 Navicat Premium 18 binary patcher and OCI fix scripts exploit
+  https://sploitus.com/exploit?id=87660AD7-EE2A-56B1-A49D-84FBC1D5DFD3&utm_source=rss&utm_medium=rss
+- 🆕 Freeside iOS sideloading app with kernel exploit engine
+  https://sploitus.com/exploit?id=252238F0-0EBB-506A-8CD4-29BD02408B81&utm_source=rss&utm_medium=rss
+- 🆕 Multi-stage Android emulator exploitation and SSH deployment toolkit
+  https://sploitus.com/exploit?id=7792A1DA-60F7-5C71-BEC2-6353279EC8C5&utm_source=rss&utm_medium=rss
+- 🆕 BlackRose Meta Quest rooting tool with kernel exploit and ADB pipeline
+  https://sploitus.com/exploit?id=CF405F82-DCC4-5467-B0F7-C771DCAB24F6&utm_source=rss&utm_medium=rss
+- 🆕 XSS Proof-of-Execution Page Displaying Origin and Cookies exploit
+  https://sploitus.com/exploit?id=67033D08-A638-5ECD-9B9B-B5F53D379A15&utm_source=rss&utm_medium=rss
+- 🆕 Terminus iOS kernel read/write and game cheat toolkit exploit
+  https://sploitus.com/exploit?id=0605BAC4-65AC-5617-989F-7F5C2A5AA429&utm_source=rss&utm_medium=rss
+- 🆕 Dopamine jailbreak for iOS 15 through 19 exploit
+  https://sploitus.com/exploit?id=38431D43-8020-5F1E-B8AD-BAB9649200FF&utm_source=rss&utm_medium=rss
+- 🆕 PS4 14.04 WebKit Exploit Chain and Kernel Patch Kit
+  https://sploitus.com/exploit?id=B09C18CD-378B-5482-8867-7FA0C0D1C8D3&utm_source=rss&utm_medium=rss
+- 🆕 Windows RDP child session enabler with termsrv memory patching exploit
+  https://sploitus.com/exploit?id=9358192B-7BDB-5EE5-955B-2CDFDAC26C95&utm_source=rss&utm_medium=rss
+- 🆕 PS4 kernel exploit chain delivered from a browser page
+  https://sploitus.com/exploit?id=34E1A810-8226-5D7A-83F1-B0F29970A86A&utm_source=rss&utm_medium=rss
+- 🆕 SpotBox PIN Brute-Force Account Takeover Tool exploit [TTP T1078]
+  https://sploitus.com/exploit?id=346BCA1D-97E5-5E49-A69E-EADE1D2F360F&utm_source=rss&utm_medium=rss
+- 🆕 TrollStore iOS permanent app installer with code-signing exploit and binary patching
+  https://sploitus.com/exploit?id=41B45A0C-3EC1-5194-91C4-E333AFB22E64&utm_source=rss&utm_medium=rss
+- 🆕 Dopamine iOS jailbreak exploit and toolchain
+  https://sploitus.com/exploit?id=6E2A0809-A2E1-54F7-8423-7D111CB7C6E5&utm_source=rss&utm_medium=rss
+
+== CVEfeed (5) ==
+- 🔴 🎯 💥 🆕 CVE-2026-163999 - Phase Console before 2.79.0 SSRF via hostUrl in GitHub Enterprise OAuth
+  https://cvefeed.io/vuln/detail/CVE-2026-163999
+- 🟠 💥 🆕 CVE-2026-163815 - TRENDnet TEW-752DRU WAN os command injection
+  https://cvefeed.io/vuln/detail/CVE-2026-163815
+- 🟠 💥 🆕 CVE-2026-163998 - CVAT 2.0.0 before 2.87.0 Path Traversal via Task Subset in Project Export
+  https://cvefeed.io/vuln/detail/CVE-2026-163998
+- 🟠 🎯 🆕 CVE-2026-164007 - EGroupware before 23.1.20261021 and 26.10.20261012 Brute-Force via SAML Account Join
+  https://cvefeed.io/vuln/detail/CVE-2026-164007
+- 🟠 🆕 CVE-2027-26797 - Vercel Workflow Webhook Token Exposure and Unauthorized Workflow Resumption
+  https://cvefeed.io/vuln/detail/CVE-2027-26797
+
+##### AI INCIDENTS & AGENTS #####
+
+== Orca AI Incident Archive (3) ==
+- An authorised test turns oh-my-pi's AI review bot against its own project through unmerged pull requests: first a push to main, then a planted note that the bot obeys in a CI change [ATLAS AML.T0051 LLM Prompt Injection]
+  https://github.com/Continuum-AI-Corp/Orca-AI-Incident-Archive/blob/a55997b404ff069b100fd8111c7bb81d3b81e94a/incidents/2026-12/2026-12-27-oh-my-pi-roboomp-review-bot-hijack.md
+  On 27 and 28 December 2026 security researcher Rad Kawar, in a test the maintainers call authorised, used pull requests that were never merged to turn roboomp, the AI review bot of the open-source coding agent oh-my-pi, against its own project. The first chain involved no prompt injection: the agent program loaded an extension file from the pull request before calling any model. Kawar's code then reached root, took the key that authorises the bot's pushes and put a commit, "RAD WAS HERE", on main; it was reverted 12 minutes later. The second, after a first round of fixes, did steer the agent: code that ran before the review wrote a false rule into the bot's project notes, and the agent followed it, adding a harmless CI step in its own pull request. GitHub Actions ran the step; the pull request was closed unmerged. A fix for the step to root had been waiting since 1 December: the bot had asked for a maintainer's decision, and the maintainers say they missed it. They say the problems are fixed. SafeDep says users were not affected.
+  Source: Orca AI Incident Archive (CC BY 4.0) · vulnerability · confidence A · version 2026-12-28 · commit a55997b404ff
+  - Rad Kawar: Pushing to main from an unmerged PR in oh-my-pi's review bot…
+    https://threat.exposed/pushing-to-main-from-an-unmerged-pr-in-oh-my-pi
+  - Rad Kawar: Poisoning roboomp's notes from an unmerged PR to run code in CI…
+    https://threat.exposed/poisoning-roboomp-notes-from-an-unmerged-pr-to-run-code-in-ci
+  - GitHub: can1357/oh-my-pi commit 476c513, RAD WAS HERE (2026-12-27)
+    https://github.com/can1357/oh-my-pi/commit/476c513474f67c18fc17d4afeed19ff7432a43e8
+  - GitHub: can1357/oh-my-pi commit 6b35607, the maintainer's revert (2026-12-27)
+    https://github.com/can1357/oh-my-pi/commit/6b356076b30748f8a0101061eb134384a8b618dc
+  - GitHub: can1357/oh-my-pi PR #24755, the bot's fix with the planted CI step…
+    https://github.com/can1357/oh-my-pi/pull/24755
+  - GitHub: can1357/oh-my-pi PR #21305, the earlier proposed fix and the bot's…
+    https://github.com/can1357/oh-my-pi/pull/21305
+  - SafeDep: How Pull Requests Took Over oh-my-pi's AI Review Bot in an…
+    https://safedep.io/blog/oh-my-pi-roboomp-memory
+  - VentureBeat: Oh My Pi maintainers missed their AI bot's request to review a…
+    https://venturebeat.com/security/oh-my-pi-maintainers-missed-their-ai-bots-request-to-review-a-security-fix-a-researcher-exploited-the-flaw-26-days-later
+- Singapore's police and Cyber Security Agency say AI attack frameworks, "particularly ARTEX", were used in the recent series of data breaches in Singapore; they do not say which breaches [ATLAS AML.T0055 Unsecured Credentials]
+  https://github.com/Continuum-AI-Corp/Orca-AI-Incident-Archive/blob/a55997b404ff069b100fd8111c7bb81d3b81e94a/incidents/2026-12/2026-12-27-singapore-police-csa-artex-breaches.md
+  On 27 December 2026 the Singapore Police Force (SPF) and the Cyber Security Agency of Singapore (CSA) said the recent series of data breaches at organisations in Singapore involved AI-enabled tools, including agentic offensive frameworks, "particularly ARTEX". Their joint advisory says cybercriminals used the frameworks to find and exploit basic weaknesses: exposed credentials or secrets, misconfigured systems, and poorly secured internet-facing applications and APIs. The agencies believe the attackers are based overseas. Police have established the identity of individuals who "may be linked to select attacks" and have asked foreign police for help; no arrest is mentioned. The advisory names no victim, gives no count, publishes no technical evidence and does not say which breaches involved ARTEX, so this record ties no named organisation to it. The intrusion at public healthcare group NHG Health, disclosed three days earlier, affected about 1.1 million people; the health minister said only that it "may have been yet another opportunistic attack using AI tools", and that there was no evidence of data being exfiltrated.
+  Source: Orca AI Incident Archive (CC BY 4.0) · incident · confidence A · version 2026-12-28 · commit a55997b404ff
+  - Singapore Police Force and CSA: joint advisory on investigations into the…
+    https://www.police.gov.sg/media-hub/news/2026/12/20261227_joint_advisory_by_the_singapore_police_force_spf_and_the_cyber_security_agency_of_singapore_csa_on_investigations_into_the_cyberattacks_in_singapore_including_the_use_of_agentic_offensive_frameworks_such_as_artex
+  - CNA: Recent data breaches in Singapore involved use of AI-enabled tools…
+    https://www.channelnewsasia.com/singapore/data-breaches-singapore-involved-ai-enabled-tools-including-aofs-spf-csa-6738081
+  - The Straits Times: Recent data breaches involved use of AI tools such as…
+    https://www.straitstimes.com/singapore/recent-data-breaches-involved-use-of-ai-agentic-offensive-frameworks-such-as-artex-police-csa
+  - Malay Mail, carrying AsiaOne: AI tools used in recent Singapore data breaches…
+    https://www.malaymail.com/news/singapore/2026/12/27/ai-tools-used-in-recent-singapore-data-breaches-police-identify-linked-suspects/248657
+  - CSA: open letter from the Commissioner of Cybersecurity on the cyber threat…
+    https://www.csa.gov.sg/news-events/press-releases/open-letter-from-the-commissioner-of-cybersecurity-to-leaders-of-organisations-in-singapore-on-the-cyber-threat/
+  - CSA: Media Statement On Recent Reported Cyber Incidents (2026-11-13)
+    https://www.csa.gov.sg/news-events/press-releases/media-statement-on-recent-reported-cyber-incidents/
+  - The Star, carrying The Straits Times: Singapore's Cyber Security Agency…
+    https://www.thestar.com.my/aseanplus/aseanplus-news/2026/12/23/singapores-cyber-security-agency-raises-threat-alert-level-calls-for-reinforcing-of-cyberdefences
+  - Mothership: At least 34 companies in S'pore hit by data breaches in last 3…
+    https://mothership.sg/2026/12/at-least-34-companies-in-spore-hit-by-data-breaches-in-last-3-months-whats-causing-this-surge/
+  - The Star, carrying The Straits Times: Personal information of 1.1 million…
+    https://www.thestar.com.my/aseanplus/aseanplus-news/2026/12/25/personal-information-of-11-million-people-accessed-in-nhg-health-cyberbreach
+  - BleepingComputer: Singapore healthcare data breach impacts 1.1 million people…
+    https://www.bleepingcomputer.com/news/security/singapore-healthcare-data-breach-impacts-11-million-people/
+  - CNA: Maybank Singapore hit by cyber breach (2026-12-27, updated 2026-12-28)
+    https://www.channelnewsasia.com/singapore/maybank-cyber-breach-227000-unauthorised-fund-transfers-6738401
+  - The Next Web: 3 Singapore data breaches emerge in one day (2026-12-29)
+    https://thenextweb.com/news/singapore-data-breaches-singapore-pools-endowus-ihh
+- MCP servers from ByteDance's UI-TARS agent project run shell commands for anyone who can reach them (CVE-2026-81735, CVSS 10.0): VulnCheck lists the flaw as exploited, and the fix never reached npm
+  https://github.com/Continuum-AI-Corp/Orca-AI-Incident-Archive/blob/a55997b404ff069b100fd8111c7bb81d3b81e94a/incidents/2026-12/2026-12-26-ui-tars-mcp-servers-exploited-cve-2026-81735.md
+  On 26 December 2026 VulnCheck added CVE-2026-81735 (CVSS 10.0) to its list of exploited vulnerabilities: the MCP servers that ship with UI-TARS-desktop, ByteDance's open-source project for agents that operate a computer, run shell commands for anyone who can reach them. Started in HTTP mode, the servers listen on every network interface and ask for no credentials, although their help text said the default was localhost. Pluto Security found the flaw and reported it on 8 June; it says ByteDance never replied. ByteDance changed the default on GitHub on 1 July, never published the fix to npm, and archived the repository on 9 November. Corgea checked the npm packages itself on 29 December and found the latest versions still vulnerable. BleepingComputer says VulnCheck acted after exploitation attempts against its canary network, systems deployed to detect attacks. No victim, attacker or payload is public, hence real_harm: false, and the CVE is not in CISA's catalogue. A second bug, DNS rebinding, also affects servers that listen only on localhost and is not fixed anywhere; no exploitation of it is reported.
+  Source: Orca AI Incident Archive (CC BY 4.0) · vulnerability · confidence A · version 2026-12-28 · commit a55997b404ff
+  - Pluto Security (Yotam Perkal, Avishai Gonen): TARS Wars, the finder's…
+    https://pluto.security/blog/cvss-10-in-bytedance/
+  - VulnCheck: advisory for CVE-2026-81735, marked as in the VulnCheck KEV…
+    https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution
+  - CVE record: CVE-2026-81735 (CNA VulnCheck, CVSS 10.0; 2026-08-27)
+    https://www.cve.org/CVERecord?id=CVE-2026-81735
+  - Corgea: UI-TARS MCP servers exploited, with its own check of the npm packages…
+    https://corgea.com/research/ui-tars-agent-infra-mcp-server-unauthenticated-rce-cve-2026-81735-december-2026/
+  - BleepingComputer: Hackers exploit critical RCE flaw in ByteDance AI agent…
+    https://www.bleepingcomputer.com/news/security/hackers-exploit-critical-rce-flaw-in-bytedance-ai-agent/
+  - SecurityWeek: Critical ByteDance AI Agent Vulnerability Exploited in Attacks
+    https://www.securityweek.com/critical-bytedance-ai-agent-vulnerability-exploited-in-attacks/
+  - The Hacker News: Hackers Exploit CVSS 10.0 ByteDance UI-TARS Flaw Still…
+    https://thehackernews.com/2026/12/hackers-exploit-cvss-100-bytedance-ui.html
+  - VulnCheck: initial-access release notes, exploit built for CVE-2026-81735…
+    https://docs.vulncheck.com/initial-access/2026-09-25
+  - ByteDance: pull request #1918, default host changed to 127.0.0.1 (merged…
+    https://github.com/bytedance/UI-TARS-desktop/pull/1918
+  - CVE record: CVE-2026-150238, path check bypass in the filesystem server…
+    https://www.cve.org/CVERecord?id=CVE-2026-150238
+
+##### DARK WEB & RANSOMWARE #####
+
+== Ransomware.live (victims) (30) ==
+- 🟠 🇫🇷 🆕 *****.gouv.fr — revendiqué par Kodot
+  https://www.ransomware.live/id/KioqKiouZ291di5mckBLb2RvdA==
+- 🟠 🇬🇧 🆕 Chartwell Law — revendiqué par Paradox
+  https://www.ransomware.live/id/Q2hhcnR3ZWxsIExhd0BQYXJhZG94
+- 🟠 🇮🇹 🆕 Sanlorenzoyacht.com (Appdealer customer records + Staff) — revendiqué par h4x0r LAaB
+  https://www.ransomware.live/id/U2FubG9yZW56b3lhY2h0LmNvbSAoQXBwZGVhbGVyIGN1c3RvbWVyIHJlY29yZHMgKyBTdGFmZilAaDR4MHIgTEFhQg==
+- 🟠 🇩🇪 🆕 RUMP STRAHLANLAGEN GmbH & Co. KG — revendiqué par payload
+  https://www.ransomware.live/id/UlVNUCBTVFJBSExBTkxBR0VOIEdtYkggJiBDby4gS0dAcGF5bG9hZA==
+- 🟠 🇩🇪 🆕 Springer GmbH — revendiqué par payload
+  https://www.ransomware.live/id/U3ByaW5nZXIgR21iSEBwYXlsb2Fk
+- 🟠 🇮🇹 🆕 posteitaliane.it — revendiqué par lockbit5
+  https://www.ransomware.live/id/cG9zdGVpdGFsaWFuZS5pdEBsb2NrYml0NQ==
+- 🟠 🆕 GreenFi — revendiqué par CuckLeaks
+  https://www.ransomware.live/id/R3JlZW5GaUBDdWNrTGVha3M=
+- 🟠 🆕 Sovos — revendiqué par Whitearmor
+  https://www.ransomware.live/id/U292b3NAV2hpdGVhcm1vcg==
+- 🟠 🆕 Y.CO (moodboard PII + gated inventory exposure) — revendiqué par h4x0r LAaB
+  https://www.ransomware.live/id/WS5DTyAobW9vZGJvYXJkIFBJSSArIGdhdGVkIGludmVudG9yeSBleHBvc3VyZSlAaDR4MHIgTEFhQg==
+- 🟠 🆕 rupp.edu.kh — revendiqué par Kodot
+  https://www.ransomware.live/id/cnVwcC5lZHUua2hAS29kb3Q=
+- 🟠 🆕 AXA Sigorta — revendiqué par Wasp
+  https://www.ransomware.live/id/QVhBIFNpZ29ydGFAV2FzcA==
+- 🟠 🆕 B9822EE71B488F56 — revendiqué par Redpipe
+  https://www.ransomware.live/id/Qjk4MjJFRTcxQjQ4OEY1NkBSZWRwaXBl
+- 🟠 🆕 wa***nl — revendiqué par Redpipe
+  https://www.ransomware.live/id/d2EqKipubEBSZWRwaXBl
+- 🟠 🆕 ws***al — revendiqué par Redpipe
+  https://www.ransomware.live/id/d3MqKiphbEBSZWRwaXBl
+- 🟠 🆕 gr***al — revendiqué par Redpipe
+  https://www.ransomware.live/id/Z3IqKiphbEBSZWRwaXBl
+- 🟠 🆕 cr***al — revendiqué par Redpipe
+  https://www.ransomware.live/id/Y3IqKiphbEBSZWRwaXBl
+- 🟠 🆕 ba***om — revendiqué par Redpipe
+  https://www.ransomware.live/id/YmEqKipvbUBSZWRwaXBl
+- 🟠 🆕 TD***RU — revendiqué par Redpipe
+  https://www.ransomware.live/id/VEQqKipSVUBSZWRwaXBl
+- 🟠 🆕 hy***al — revendiqué par Redpipe
+  https://www.ransomware.live/id/aHkqKiphbEBSZWRwaXBl
+- 🟠 🆕 islandsmilesdental.com — revendiqué par lockbit5
+  https://www.ransomware.live/id/aXNsYW5kc21pbGVzZGVudGFsLmNvbUBsb2NrYml0NQ==
+- 🟠 🆕 tokengroup.com — revendiqué par lockbit5
+  https://www.ransomware.live/id/dG9rZW5ncm91cC5jb21AbG9ja2JpdDU=
+- 🟠 🆕 elmobadara.com — revendiqué par lockbit5
+  https://www.ransomware.live/id/ZWxtb2JhZGFyYS5jb21AbG9ja2JpdDU=
+- 🟠 🆕 T** — revendiqué par Paradox
+  https://www.ransomware.live/id/VCoqQFBhcmFkb3g=
+- 🟠 🆕 Rishabh Instruments Pvt — revendiqué par Eclipse
+  https://www.ransomware.live/id/UmlzaGFiaCBJbnN0cnVtZW50cyBQdnRARWNsaXBzZQ==
+- 🟠 🆕 YTI — revendiqué par Eclipse
+  https://www.ransomware.live/id/WVRJQEVjbGlwc2U=
+- 🟠 🆕 T*** — revendiqué par Paradox
+  https://www.ransomware.live/id/VCoqKkBQYXJhZG94
+- 🟠 🆕 Thrustmaster — revendiqué par Whitearmor
+  https://www.ransomware.live/id/VGhydXN0bWFzdGVyQFdoaXRlYXJtb3I=
+- 🟠 DFD Russell Medical — revendiqué par incransom
+  https://www.ransomware.live/id/REZEIFJ1c3NlbGwgTWVkaWNhbEBpbmNyYW5zb20=
+- 🟠 API Healthcare (Symplr) — revendiqué par Wasp
+  https://www.ransomware.live/id/QVBJIEhlYWx0aGNhcmUgKFN5bXBscilAV2FzcA==
+- 🟠 Carrington Colleges Group — revendiqué par osiris
+  https://www.ransomware.live/id/Q2FycmluZ3RvbiBDb2xsZWdlcyBHcm91cEBvc2lyaXM=
+
+== RansomLook (16) ==
+- 🟠 🆕 Ransomware claim surge: lockbit5 (12 in 7 days)
+  https://www.ransomlook.io/group/lockbit5#pic-2026-W53
+- 🟠 🆕 Ransomware claim surge: kodot (6 in 7 days)
+  https://www.ransomlook.io/group/kodot#pic-2026-W53
+- 🟠 🇪🇸 🆕 Yingli Green Energy Spain, S.L.U By osiris2026 [TTP T1486]
+  https://www.ransomlook.io/group/osiris2026#c82f3f21f343c4af
+- 🟠 🆕 Clayton Homes By whitearmor [TTP T1486]
+  https://www.ransomlook.io/group/whitearmor#66cd12dc1702c2b4
+- 🟠 🆕 Movement Mortgage By the gentlemen [TTP T1486]
+  https://www.ransomlook.io/group/the%20gentlemen#95a14c6de7cfb0d4
+- 🟠 🆕 Burgess Yachts By h4x0r laab [TTP T1486]
+  https://www.ransomlook.io/group/h4x0r%20laab#294c22b94dfbad74
+- 🟠 🆕 ISOGROUPE By payload [TTP T1486]
+  https://www.ransomlook.io/group/payload#89e69f3675fbdbeb
+- 🟠 🆕 4633517D196712BB By redpipe [TTP T1486]
+  https://www.ransomlook.io/group/redpipe#1972de6f4f154f13
+- 🟠 🆕 7E9DD91DDB8AAF78 By redpipe [TTP T1486]
+  https://www.ransomlook.io/group/redpipe#a242e0edf5041f15
+- 🟠 🆕 A3D8FD4BC8938BA6 By redpipe [TTP T1486]
+  https://www.ransomlook.io/group/redpipe#2fe3ce28988a509c
+- 🟠 🆕 E4342E54E11C9AA7 By redpipe [TTP T1486]
+  https://www.ransomlook.io/group/redpipe#80048c357be9d7e3
+- 🟠 🆕 mi***ru By redpipe [TTP T1486]
+  https://www.ransomlook.io/group/redpipe#8df14506f23405c8
+- 🟠 🆕 Municipality of Salvador By handsome boy hacking club [TTP T1486]
+  https://www.ransomlook.io/group/handsome%20boy%20hacking%20club#3787746bac4d9421
+- 🟠 🆕 FusionConnect By handsome boy hacking club [TTP T1486]
+  https://www.ransomlook.io/group/handsome%20boy%20hacking%20club#8c0130a0fe848585
+- 🟠 🆕 William Blair & Company By handsome boy hacking club [TTP T1486]
+  https://www.ransomlook.io/group/handsome%20boy%20hacking%20club#7654ab243acbb2a9
+- 🟠 🆕 Redacted By handsome boy hacking club [TTP T1486]
+  https://www.ransomlook.io/group/handsome%20boy%20hacking%20club#7a3c144c5a1fc465
+
+== FrenchBreaches (15) ==
+- 🔴 🇫🇷 Up Kalidea (via Tick&Shop)
+  https://frenchbreaches.com/alertes/up-kalidea-piratage-billetterie-cse-tickandshop-mybw48fwmam9kswey0l
+- 🔴 🇧🇪 🇫🇷 ShopWeDo
+  https://frenchbreaches.com/alertes/shopwedo-fuite-3-millions-fiches-clients-france-mycx0d5wjpkm8mkwn9n
+- 🟠 🇫🇷 🆕 Sellsy
+  https://frenchbreaches.com/alertes/sellsy-cyberattaque-fuite-donnees-bancaires-facturation-clients-mydgq8prn9n7dauk2k8
+- 🟠 🇫🇷 🆕 Accor
+  https://frenchbreaches.com/alertes/accor-piratage-reservations-hotels-donnees-clients-myd9jlrtvhazondlky
+- 🟠 🇫🇷 🆕 VINCI Autoroutes (via Basware)
+  https://frenchbreaches.com/alertes/vinci-autoroutes-piratage-basware-iban-fournisseurs-myd96so74n82i6gieao
+- 🟠 🇫🇷 🆕 Michelin
+  https://frenchbreaches.com/alertes/michelin-cyberattaque-piratage-geant-pneumatique-myd8unw46pmds2c7ma
+- 🟠 🇫🇷 Skello
+  https://frenchbreaches.com/alertes/skello-piratage-iban-securite-sociale-donnees-rh-myd0uw02c8bshtzr7h
+- 🟠 🇫🇷 École de Navigation Française (ENF Paris)
+  https://frenchbreaches.com/alertes/permis-bateau-enf-paris-naviforma-fuite-donnees-myd0bxvku9rq6eihmyh
+- 🟠 🇫🇷 CEVA Logistics
+  https://frenchbreaches.com/alertes/ceva-logistics-piratage-colis-prive-livraison-donnees-mycvgh4asnmf1io4s6b
+- 🇫🇷 🆕 Ministère de la Ville et du Logement (DGALN)
+  https://frenchbreaches.com/alertes/ministere-du-logement-dgaln-cyberattaque-cadastre-fuite-de-donnees-myde7ovhyqyzzoxdi1
+- 🇫🇷 IMT Nord Europe
+  https://frenchbreaches.com/alertes/imt-nord-europe-alumni-donnees-personnelles-prestataire-cnil-myd0x65w79793ol2tqd
+- 🇫🇷 Atrium Gestion (via Neoteem)
+  https://frenchbreaches.com/alertes/atrium-gestion-neoteem-lojii-vol-adresses-email-myd0w46z73uzr8rbarf
+- 🇫🇷 Eaux de l'Est (via Suez)
+  https://frenchbreaches.com/alertes/societe-eaux-est-moselle-cyberattaque-cnil-myd0g8kkamkihrlieu
+- 🇫🇷 Banque Populaire (via iPaidThat)
+  https://frenchbreaches.com/alertes/banque-populaire-iban-ipaidthat-facturation-electronique-myd06jd7c7e9bjgz8m
+- 🇫🇷 JCDecaux (via Basware)
+  https://frenchbreaches.com/alertes/jcdecaux-cyberattaque-fuite-donnees-basware-mycvd89n0aoacojm3xx
+
+== Databreaches.net (1) ==
+- Info on thousands of Sotheby’s high-wealth bidders leaked after “nothing but silence and stalling”
+  https://databreaches.net/2027/01/01/info-on-thousands-of-sothebys-high-wealth-bidders-leaked-after-nothing-but-silence-and-stalling/
+
+== Dark Web Informer (8) ==
+- 🔴 🇫🇷 🆕 French Housing Ministry Data Breach Allegedly Exposes 13.3 Million People
+  https://darkwebinformer.com/french-housing-ministry-data-breach-allegedly-exposes-13-3-million-people/
+- 🔴 🆕 Prada Data Breach Allegedly Exposes Over 3 Million Customer Records
+  https://darkwebinformer.com/prada-data-breach-allegedly-exposes-over-3-million-customer-records/
+- 🟠 🆕 Rugby Xplorer Data Breach Allegedly Exposes 849,845 Users
+  https://darkwebinformer.com/rugby-xplorer-data-breach-allegedly-exposes-849845-users/
+- 🟠 🆕 Cizhen Health Data Breach Allegedly Exposes 5,997 Doctors in China
+  https://darkwebinformer.com/cizhen-health-data-breach-allegedly-exposes-5997-doctors-in-china/
+- 🇩🇪 🆕 AnyDesk Admin Access to Unnamed German Company Allegedly for Sale
+  https://darkwebinformer.com/anydesk-admin-access-to-unnamed-german-company-allegedly-for-sale/
+- 🆕 Hackers Test d0wnp0ur iPhone Exploit Kit on Hacked Websites
+  https://darkwebinformer.com/hackers-test-d0wnp0ur-iphone-exploit-kit-on-hacked-websites/
+- 🆕 Zapier Breach Exposes Customer Records, May Affect API Keys
+  https://darkwebinformer.com/zapier-breach-exposes-customer-records-may-affect-api-keys/
+- 🆕 Saudi E-Commerce Platform Zid Data Allegedly Auctioned for $250,000
+  https://darkwebinformer.com/saudi-e-commerce-platform-zid-data-allegedly-auctioned-for-250000/
+
+== Ransomfeed.it (35) ==
+- 🆕 Clayton Homes — claimed by whitearmor
+  https://ransomfeed.it/#claim-41725
+- 🆕 GreenFi — claimed by cuckleaks
+  https://ransomfeed.it/#claim-41726
+- 🆕 Movement Mortgage — claimed by thegentlemen
+  https://ransomfeed.it/#claim-41723
+- 🆕 Sovos — claimed by whitearmor
+  https://ransomfeed.it/#claim-41724
+- 🆕 Burgess Yachts — claimed by h4x0r laab
+  https://ransomfeed.it/#claim-41720
+- 🆕 Y.CO (moodboard PII + gated inventory exposure) — claimed by h4x0r laab
+  https://ransomfeed.it/#claim-41721
+- 🆕 Sanlorenzoyacht.com (Appdealer customer records + Staff) — claimed by h4x0r laab
+  https://ransomfeed.it/#claim-41722
+- 🆕 ISOGROUPE — claimed by payload
+  https://ransomfeed.it/#claim-41716
+- 🆕 RUMP STRAHLANLAGEN GmbH & Co. KG — claimed by payload
+  https://ransomfeed.it/#claim-41717
+- 🆕 Springer GmbH — claimed by payload
+  https://ransomfeed.it/#claim-41718
+- 🆕 Chartwell Law — claimed by paradox
+  https://ransomfeed.it/#claim-41719
+- 🆕 rupp.edu.kh — claimed by kodot
+  https://ransomfeed.it/#claim-41714
+- 🆕 *****.gouv.fr — claimed by kodot
+  https://ransomfeed.it/#claim-41715
+- 🆕 AXA Sigorta — claimed by wasp
+  https://ransomfeed.it/#claim-41713
+- 🆕 islandsmilesdental.com — claimed by lockbit5
+  https://ransomfeed.it/#claim-41709
+- 🆕 tokengroup.com — claimed by lockbit5
+  https://ransomfeed.it/#claim-41710
+- 🆕 posteitaliane.it — claimed by lockbit5
+  https://ransomfeed.it/#claim-41711
+- 🆕 elmobadara.com — claimed by lockbit5
+  https://ransomfeed.it/#claim-41712
+- 🆕 4633517D196712BB — claimed by redpipe
+  https://ransomfeed.it/#claim-41692
+- 🆕 7E9DD91DDB8AAF78 — claimed by redpipe
+  https://ransomfeed.it/#claim-41693
+- 🆕 A3D8FD4BC8938BA6 — claimed by redpipe
+  https://ransomfeed.it/#claim-41694
+- 🆕 E4342E54E11C9AA7 — claimed by redpipe
+  https://ransomfeed.it/#claim-41695
+- 🆕 mi***ru — claimed by redpipe
+  https://ransomfeed.it/#claim-41696
+- 🆕 B9822EE71B488F56 — claimed by redpipe
+  https://ransomfeed.it/#claim-41697
+- 🆕 wa***nl — claimed by redpipe
+  https://ransomfeed.it/#claim-41698
+- 🆕 ws***al — claimed by redpipe
+  https://ransomfeed.it/#claim-41699
+- 🆕 gr***al — claimed by redpipe
+  https://ransomfeed.it/#claim-41700
+- 🆕 cr***al — claimed by redpipe
+  https://ransomfeed.it/#claim-41701
+- 🆕 ba***om — claimed by redpipe
+  https://ransomfeed.it/#claim-41702
+- 🆕 TD***RU — claimed by redpipe
+  https://ransomfeed.it/#claim-41703
+- 🆕 hy***al — claimed by redpipe
+  https://ransomfeed.it/#claim-41704
+- 🆕 Municipality of Salvador — claimed by handsome boy hacking club
+  https://ransomfeed.it/#claim-41705
+- 🆕 FusionConnect — claimed by handsome boy hacking club
+  https://ransomfeed.it/#claim-41706
+- 🆕 William Blair & Company — claimed by handsome boy hacking club
+  https://ransomfeed.it/#claim-41707
+- 🆕 Redacted — claimed by handsome boy hacking club
+  https://ransomfeed.it/#claim-41708
+
+== ThreatCluster (30) ==
+- 🆕 Clayton Homes — claimed by whitearmor
+  https://threatcluster.io/dark-web/victim/Clayton%20Homes
+- 🆕 GreenFi — claimed by cuckleaks
+  https://threatcluster.io/dark-web/victim/GreenFi
+- 🆕 Sovos — claimed by whitearmor
+  https://threatcluster.io/dark-web/victim/Sovos
+- 🆕 Chartwell Law — claimed by paradox
+  https://threatcluster.io/dark-web/victim/Chartwell%20Law
+- 🆕 Y.CO (moodboard PII + gated inventory exposure) — claimed by h4x0r laab
+  https://threatcluster.io/dark-web/victim/Y.CO%20%28moodboard%20PII%20%2B%20gated%20inventory%20exposure%29
+- 🆕 Sanlorenzoyacht.com (Appdealer customer records + Staff) — claimed by h4x0r laab
+  https://threatcluster.io/dark-web/victim/Sanlorenzoyacht.com%20%28Appdealer%20customer%20records%20%2B%20Staff%29
+- 🆕 rupp.edu.kh — claimed by kodot
+  https://threatcluster.io/dark-web/victim/rupp.edu.kh
+- 🆕 *****.gouv.fr — claimed by kodot
+  https://threatcluster.io/dark-web/victim/%2A%2A%2A%2A%2A.gouv.fr
+- 🆕 ISOGROUPE — claimed by payload
+  https://threatcluster.io/dark-web/victim/ISOGROUPE
+- 🆕 RUMP STRAHLANLAGEN GmbH &amp; Co. KG — claimed by payload
+  https://threatcluster.io/dark-web/victim/RUMP%20STRAHLANLAGEN%20GmbH%20%26%20Co.%20KG
+- 🆕 Springer GmbH — claimed by payload
+  https://threatcluster.io/dark-web/victim/Springer%20GmbH
+- 🆕 AXA Sigorta — claimed by wasp
+  https://threatcluster.io/dark-web/victim/AXA%20Sigorta
+- 🆕 Crystal Claire Cosmetics — claimed by securotrop
+  https://threatcluster.io/dark-web/victim/Crystal%20Claire%20Cosmetics
+- 🆕 Aircraft Finance Germany — claimed by termite
+  https://threatcluster.io/dark-web/victim/Aircraft%20Finance%20Germany
+- 🆕 National Food NW — claimed by termite
+  https://threatcluster.io/dark-web/victim/National%20Food%20NW
+- 🆕 Bottomley Evergreens and Farms — claimed by termite
+  https://threatcluster.io/dark-web/victim/Bottomley%20Evergreens%20and%20Farms
+- 🆕 soothingspotspa — claimed by bluewhale
+  https://threatcluster.io/dark-web/victim/soothingspotspa
+- 🆕 summmmer.com — claimed by bluewhale
+  https://threatcluster.io/dark-web/victim/summmmer.com
+- 🆕 XXX科技 — claimed by bluewhale
+  https://threatcluster.io/dark-web/victim/XXX%E7%A7%91%E6%8A%80
+- 🆕 Gryphana.com — claimed by bluewhale
+  https://threatcluster.io/dark-web/victim/Gryphana.com
+- 🆕 turbouniverse.net — claimed by bluewhale
+  https://threatcluster.io/dark-web/victim/turbouniverse.net
+- 🆕 straphaelsindore.in — claimed by bluewhale
+  https://threatcluster.io/dark-web/victim/straphaelsindore.in
+- 🆕 johnxxiii.co.in — claimed by bluewhale
+  https://threatcluster.io/dark-web/victim/johnxxiii.co.in
+- 🆕 Population Foundation of India (PFI) nrhmcommunityaction.org — claimed by bluewhale
+  https://threatcluster.io/dark-web/victim/Population%20Foundation%20of%20India%20%28PFI%29%20nrhmcommunityaction.org
+- 🆕 sddpf.org.cn — claimed by bluewhale
+  https://threatcluster.io/dark-web/victim/sddpf.org.cn
+- 🆕 OxydoMC - Minecraft Server — claimed by bluewhale
+  https://threatcluster.io/dark-web/victim/OxydoMC%20-%20Minecraft%20Server
+- 🆕 Law Firm – malacas.pt — claimed by bluewhale
+  https://threatcluster.io/dark-web/victim/Law%20Firm%20%E2%80%93%20malacas.pt
+- 🆕 Mainware Technologies - mainware.co.za — claimed by bluewhale
+  https://threatcluster.io/dark-web/victim/Mainware%20Technologies%20-%20mainware.co.za
+- 🆕 MagnitTeam — claimed by bluewhale
+  https://threatcluster.io/dark-web/victim/MagnitTeam
+- 🆕 Textil Firm - grabasa.mx — claimed by bluewhale
+  https://threatcluster.io/dark-web/victim/Textil%20Firm%20-%20grabasa.mx
+
+##### NEWS & MEDIA #####
+
+== BleepingComputer (1) ==
+- New iOS exploit kit "d0wnp0ur" targets iPhones to steal session cookies
+  https://www.bleepingcomputer.com/news/security/new-ios-exploit-kit-d0wnp0ur-targets-iphones-to-steal-session-cookies/
+
+== The Hacker News (6) ==
+- 🟠 🆕 New d0wnp0ur Exploit Kit Targets iOS 27 Users Through Hacked Websites Without User Interaction [EPSS <1 %]
+  https://thehackernews.com/2027/01/new-d0wnp0ur-exploit-kit-targets-ios-27.html
+- AI-Powered Autonomous Pentesting in 2027: Why Proof of Exploit Beats Vulnerability Count
+  https://thehackernews.com/2027/01/ai-powered-autonomous-pentesting-in.html
+- ProjectDiscovery’s Own AI Agents Push Credential-Stealing Code Into Nuclei Templates
+  https://thehackernews.com/2027/01/projectdiscoverys-own-ai-agents-push.html
+- Anthropic Admits Sharing Claude Chat Titles With Fraud Detection Firm for 2.5 Years
+  https://thehackernews.com/2027/01/anthropic-admits-sharing-claude-chat.html
+- Foxit Confirms Admin Console Breach, Urges Microsoft Entra Users to Revoke App Secrets
+  https://thehackernews.com/2027/01/foxit-confirms-admin-console-breach.html
+- Zapier Breach Exposes Customer Records and May Have Compromised API Keys and Access Tokens [TTP T1195]
+  https://thehackernews.com/2027/01/zapier-breach-exposes-customer-records.html
+
+== Dark Reading (1) ==
+- [VIRTUAL EVENT] Know Your Attack Surface: Getting Ahead of Cyber Threats
+  https://www.darkreading.com/events/virtual-event-know-your-attack-surface-getting-ahead-of-cyber-threats
+
+== Security Affairs (5) ==
+- 🟠 🆕 Zoho Confirms Employee Credentials Stolen in Social Engineering Attack
+  https://securityaffairs.com/207037/data-breach/zoho-confirms-employee-credentials-stolen-in-social-engineering-attack.html
+- ⚡ 🆕 Linux/VC2: A New IoT Botnet Combines DDoS Attacks, Proxy Abuse and Remote Control [TTP T1498]
+  https://securityaffairs.com/207026/malware/linux-vc2-a-new-iot-botnet-combines-ddos-attacks-proxy-abuse-and-remote-control.html
+- 🇪🇺 Cyberattacks Disrupt Services of European Banks
+  https://securityaffairs.com/206979/cyber-crime/cyberattacks-disrupt-services-of-european-banks.html
+- 🆕 North Korea, Where Cybercrime Pays the State’s Bills
+  https://securityaffairs.com/207000/cyber-crime/north-korea-where-cybercrime-pays-the-states-bills.html
+- Anthropic Admits Sharing Claude Users’ Chat Titles and Location Data With Fraud Detection Vendor
+  https://securityaffairs.com/206990/cyber-crime/anthropic-admits-sharing-claude-users-chat-titles-and-location-data-with-fraud-detection-vendor.html
+
+== IT-Connect (4) ==
+- 🟠 🎯 🆕 Cyberattaque chez Foxit : des documents eSign téléchargés et des secrets Entra ID exposés
+  https://www.it-connect.fr/foxit-cyberattaque-esign-secrets-entra-id/
+- 🟠 🆕 Caisse d’Épargne, Banque Populaire : des IBAN de pros potentiellement exposés suite à une cyberattaque
+  https://www.it-connect.fr/caisse-epargne-banque-populaire-ipaidthat-iban/
+- 🆕 d0wnp0ur : ce kit de piratage cible les iPhone sous iOS 27 pour voler les cookies
+  https://www.it-connect.fr/d0wnp0ur-kit-exploitation-ios-27-iphone/
+- 🆕 Nuclei piégé par les agents IA de son propre éditeur : un voleur d’identifiants dans les templates officiels
+  https://www.it-connect.fr/nuclei-templates-agents-ia-projectdiscovery/
+
+== Security.nl (3) ==
+- 🇳🇱 Politie getroffen door datalek, stopt tijdelijk met verwerken van sollicitaties
+  https://www.security.nl/posting/968302/Politie+getroffen+door+datalek%2C+stopt+tijdelijk+met+verwerken+van+sollicitaties?channel=rss
+- 🇳🇱 AP ziet aantal gemelde datalekken door cyberaanvallen verdubbelen naar 5.000
+  https://www.security.nl/posting/968301/AP+ziet+aantal+gemelde+datalekken+door+cyberaanvallen+verdubbelen+naar+5_000?channel=rss
+- 🇳🇱 NIBC haalt website offline wegens 'aanhoudende cyberactiviteiten'
+  https://www.security.nl/posting/968299/NIBC+haalt+website+offline+wegens+%27aanhoudende+cyberactiviteiten%27?channel=rss
+
+== The Register (2) ==
+- 🆕 Meet Blood, an agent-first programming language coders actually enjoy
+  https://www.theregister.com/devops/2027/01/01/meet-blood-an-agent-first-programming-language-coders-actually-enjoy/5318776
+- The rise of the alt AI accelerators
+  https://www.theregister.com/hpc/2027/01/01/the-rise-of-the-alt-ai-accelerators/5313280
+
+##### THREAT INTELLIGENCE #####
+
+== SEC EDGAR 8-K (Item 1.05) (1) ==
+- 🆕 Alphabet Inc. (GOOG, GOOGL, GOOGM, GOOGN) — 8-K, Item 1.05
+  https://www.sec.gov/Archives/edgar/data/1652044/000165204426000091/goog-20261224.htm
+
+== Malwarebytes Labs (1) ==
+- The 30-minute New Year security reset
+  https://www.malwarebytes.com/blog/how-to/2027/01/the-30-minute-new-year-security-reset
+
+== ReversingLabs (1) ==
+- 2026 Wrapped: The cyberattacks and trends that defined the year
+  https://www.reversinglabs.com/blog/cyberattacks-and-trends-that-defined-2026
+
+== runZero (1) ==
+- 🆕 Happy New Year, Nuclei and runZero all clear
+  https://www.runzero.com/blog/happy-new-year-nuclei-and-runzero-all-clear/
+
+== Didier Stevens (2) ==
+- 🆕 Overview of Content Published in 2026
+  https://blog.didierstevens.com/2027/01/02/overview-of-content-published-in-2026/
+- Overview of Content Published in December
+  https://blog.didierstevens.com/2027/01/01/overview-of-content-published-in-december-11/
+
+== JerryGamblin (1) ==
+- 🆕 2026 CVE Data Review: The Year That Broke My Forecasts
+  https://jerrygamblin.com/2027/01/01/2026-cve-data-review/
+
+== Hackmageddon (1) ==
+- 🆕 January 2027 Cyber Attacks Timeline [TTP T1486]
+  https://www.hackmageddon.com/2027/01/02/january-2027-cyber-attacks-timeline/
+
+##### BLOGS & OSINT #####
+
+== Schneier on Security (1) ==
+- 🆕 Friday Squid Blogging: New Information on Prehistoric Squid Ancestors
+  https://www.schneier.com/blog/archives/2027/01/friday-squid-blogging-new-information-on-prehistoric-squid-ancestors.html
+
+== Mastodon (infosec) (4) ==
+- 🟠 💥 🆕 ⚠️ Critical vulnerability: CVE-2026-163802 (CVSS 10.0) A vulnerability has been found in D-Link DCS-932L 1.14.04. This impacts the function websKernalParameter of the file /bin/alphapd. Such manipulation of the argument Currenttime leads to os command injection. The attack can be launched remotely.
+  https://mastodon.social/@habsmarthome_eng/117890954487597836
+- 🟠 🇬🇧 🆕 🤖 Daily Briefing — 2 Jan: Zero-interaction iOS 27 exploit in the wild; AI agents poison Nuclei security templates; Stryker claimed by Whitearmor ransomware https:// apjone.uk/daily-briefing-2-jan uary-2027/ # CyberSecurity # InfoSec # Ransomware [TTP T1486]
+  https://infosec.exchange/@apjone/117891002892944164
+- 💥 🆕 DefenceLevel Index, 2 Jan 2027: DEFCON 3 · Substantial risk. Last 24 h: 918 observations, 253 vulnerabilities evaluated, 19 selected. https:// defencelevel.com/index?utm_sou rce=mastodon&utm_medium=social # infosec # cybersecurity [TTP T1190]
+  https://infosec.exchange/@defencelevel/117890954375684822
+- 🆕 CVE-2026-90263 Linux btrfs: POSIX ACLs can be set on read-only filesystems by bypassing the ro check. CVSS 3.3. Low severity but a real policy bypass - apply the kernel update when it lands. # CVE # infosec # Linux https://www. valtersit.com/cve/CVE-2026-902 63/ [EPSS <1 %]
+  https://mastodon.social/@hugovalters/117890875767796127
+
+##### YOUR STACK (BOX · SLACK · TEAMS · OUTLOOK · MICROSOFT 365 · QRADAR · AVIGILON) #####
+No security item about your stack in this window.
+
+##### EUROPEAN FOCUS (IBM FOOTPRINT) #####
+
+-- 🇫🇷 France (6) --
+- 🔴 🇫🇷 French Housing Ministry Data Breach Allegedly Exposes 13.3 Million People (Dark Web Informer)
+  https://darkwebinformer.com/french-housing-ministry-data-breach-allegedly-exposes-13-3-million-people/
+- 🔴 🇫🇷 Up Kalidea (via Tick&Shop) (FrenchBreaches)
+  https://frenchbreaches.com/alertes/up-kalidea-piratage-billetterie-cse-tickandshop-mybw48fwmam9kswey0l
+- 🔴 🇧🇪 🇫🇷 ShopWeDo (FrenchBreaches)
+  https://frenchbreaches.com/alertes/shopwedo-fuite-3-millions-fiches-clients-france-mycx0d5wjpkm8mkwn9n
+- 🟠 🇫🇷 *****.gouv.fr — revendiqué par Kodot (Ransomware.live (victims))
+  https://www.ransomware.live/id/KioqKiouZ291di5mckBLb2RvdA==
+- 🟠 🇫🇷 Sellsy (FrenchBreaches)
+  https://frenchbreaches.com/alertes/sellsy-cyberattaque-fuite-donnees-bancaires-facturation-clients-mydgq8prn9n7dauk2k8
+- 🟠 🇫🇷 Accor (FrenchBreaches)
+  https://frenchbreaches.com/alertes/accor-piratage-reservations-hotels-donnees-clients-myd9jlrtvhazondlky
+
+-- 🇩🇪 Germany (6) --
+- 🟠 🇩🇪 RUMP STRAHLANLAGEN GmbH & Co. KG — revendiqué par payload (Ransomware.live (victims))
+  https://www.ransomware.live/id/UlVNUCBTVFJBSExBTkxBR0VOIEdtYkggJiBDby4gS0dAcGF5bG9hZA==
+- 🟠 🇩🇪 Springer GmbH — revendiqué par payload (Ransomware.live (victims))
+  https://www.ransomware.live/id/U3ByaW5nZXIgR21iSEBwYXlsb2Fk
+- 🇩🇪 AnyDesk Admin Access to Unnamed German Company Allegedly for Sale (Dark Web Informer)
+  https://darkwebinformer.com/anydesk-admin-access-to-unnamed-german-company-allegedly-for-sale/
+-  RUMP STRAHLANLAGEN GmbH &amp; Co. KG — claimed by payload (ThreatCluster)
+  https://threatcluster.io/dark-web/victim/RUMP%20STRAHLANLAGEN%20GmbH%20%26%20Co.%20KG
+-  Springer GmbH — claimed by payload (ThreatCluster)
+  https://threatcluster.io/dark-web/victim/Springer%20GmbH
+-  Aircraft Finance Germany — claimed by termite (ThreatCluster)
+  https://threatcluster.io/dark-web/victim/Aircraft%20Finance%20Germany
+
+-- 🇮🇹 Italy (3) --
+- 🟠 🇮🇹 Sanlorenzoyacht.com (Appdealer customer records + Staff) — revendiqué par h4x0r LAaB (Ransomware.live (victims))
+  https://www.ransomware.live/id/U2FubG9yZW56b3lhY2h0LmNvbSAoQXBwZGVhbGVyIGN1c3RvbWVyIHJlY29yZHMgKyBTdGFmZilAaDR4MHIgTEFhQg==
+- 🟠 🇮🇹 posteitaliane.it — revendiqué par lockbit5 (Ransomware.live (victims))
+  https://www.ransomware.live/id/cG9zdGVpdGFsaWFuZS5pdEBsb2NrYml0NQ==
+-  Sanlorenzoyacht.com (Appdealer customer records + Staff) — claimed by h4x0r laab (ThreatCluster)
+  https://threatcluster.io/dark-web/victim/Sanlorenzoyacht.com%20%28Appdealer%20customer%20records%20%2B%20Staff%29
+
+-- 🇳🇱 Netherlands (3) --
+- 🇳🇱 Politie getroffen door datalek, stopt tijdelijk met verwerken van sollicitaties (Security.nl)
+  https://www.security.nl/posting/968302/Politie+getroffen+door+datalek%2C+stopt+tijdelijk+met+verwerken+van+sollicitaties?channel=rss
+- 🇳🇱 AP ziet aantal gemelde datalekken door cyberaanvallen verdubbelen naar 5.000 (Security.nl)
+  https://www.security.nl/posting/968301/AP+ziet+aantal+gemelde+datalekken+door+cyberaanvallen+verdubbelen+naar+5_000?channel=rss
+- 🇳🇱 NIBC haalt website offline wegens 'aanhoudende cyberactiviteiten' (Security.nl)
+  https://www.security.nl/posting/968299/NIBC+haalt+website+offline+wegens+%27aanhoudende+cyberactiviteiten%27?channel=rss
+
+-- 🇬🇧 United Kingdom (3) --
+- 🟠 🇬🇧 Chartwell Law — revendiqué par Paradox (Ransomware.live (victims))
+  https://www.ransomware.live/id/Q2hhcnR3ZWxsIExhd0BQYXJhZG94
+- 🟠 🇬🇧 🤖 Daily Briefing — 2 Jan: Zero-interaction iOS 27 exploit in the wild; AI agents poison Nuclei security templates; Stryker claimed by Whitearmor ransomware https:// apjone.uk/daily-briefing-2-jan uary-2027/ # CyberSecurity # InfoSec # Ransomware (Mastodon (infosec))
+  https://infosec.exchange/@apjone/117891002892944164
+-  Y.CO (moodboard PII + gated inventory exposure) — claimed by h4x0r laab (ThreatCluster)
+  https://threatcluster.io/dark-web/victim/Y.CO%20%28moodboard%20PII%20%2B%20gated%20inventory%20exposure%29
+
+-- 🇧🇪 Belgium (1) --
+- 🔴 🇧🇪 🇫🇷 ShopWeDo (FrenchBreaches)
+  https://frenchbreaches.com/alertes/shopwedo-fuite-3-millions-fiches-clients-france-mycx0d5wjpkm8mkwn9n
+
+-- 🇪🇺 European Union (1) --
+- 🇪🇺 Cyberattacks Disrupt Services of European Banks (Security Affairs)
+  https://securityaffairs.com/206979/cyber-crime/cyberattacks-disrupt-services-of-european-banks.html
+
+-- 🇱🇺 Luxembourg (1) --
+-  ISOGROUPE — claimed by payload (ThreatCluster)
+  https://threatcluster.io/dark-web/victim/ISOGROUPE
+
+-- 🇪🇸 Spain (1) --
+- 🟠 🇪🇸 Yingli Green Energy Spain, S.L.U By osiris2026 (RansomLook)
+  https://www.ransomlook.io/group/osiris2026#c82f3f21f343c4af
+
+##### NATIONAL CERT & TRUSTED SOURCES #####
+🇪🇺 European Union — CERT-EU (https://cert.europa.eu/) · ENISA (https://www.enisa.europa.eu/) · NIS2 (https://digital-strategy.ec.europa.eu/en/policies/nis2-directive)
+🇦🇹 Austria — CERT.at (https://www.cert.at/) · Onlinesicherheit (https://www.onlinesicherheit.gv.at/)
+🇧🇪 Belgium — CCB (https://ccb.belgium.be/) · Safeonweb (https://safeonweb.be/)
+🇧🇬 Bulgaria — GovCERT Bulgaria (https://www.govcert.bg/)
+🇭🇷 Croatia — CERT.hr (https://www.cert.hr/) · ZSIS (https://www.zsis.hr/)
+🇨🇿 Czechia — GovCERT.CZ (https://www.govcert.cz/) · NÚKIB (https://www.nukib.cz/)
+🇩🇰 Denmark — CFCS (https://www.cfcs.dk/) · Sikkerdigital (https://www.sikkerdigital.dk/)
+🇪🇪 Estonia — CERT-EE (https://www.cert.ee/) · RIA (https://www.ria.ee/)
+🇫🇮 Finland — NCSC-FI (https://www.kyberturvallisuuskeskus.fi/en) · Traficom (https://www.traficom.fi/en)
+🇫🇷 France — CERT-FR (https://www.cert.ssi.gouv.fr/) · ANSSI (https://cyber.gouv.fr/)
+🇩🇪 Germany — BSI (https://www.bsi.bund.de/) · CERT-Bund (https://wid.cert-bund.de/) · Heise Security (https://www.heise.de/security/)
+🇬🇷 Greece — GR-CERT (NIS) (https://www.nis.gr/el/national-cert/)
+🇭🇺 Hungary — NKI / SZTFH (https://sztfh.hu/)
+🇮🇪 Ireland — NCSC Ireland (https://www.ncsc.gov.ie/)
+🇮🇹 Italy — CSIRT Italia (https://www.csirt.gov.it/) · Cybersecurity360 (https://www.cybersecurity360.it/)
+🇱🇻 Latvia — CERT.LV (https://cert.lv/)
+🇱🇹 Lithuania — NKSC (https://www.nksc.lt/)
+🇱🇺 Luxembourg — CIRCL (https://www.circl.lu/) · NC3 (https://www.nc3.lu/)
+🇳🇱 Netherlands — NCSC-NL (https://www.ncsc.nl/) · Security.nl (https://www.security.nl/)
+🇳🇴 Norway — NSM (https://nsm.no/)
+🇵🇱 Poland — CERT Polska (https://cert.pl/) · Niebezpiecznik (https://niebezpiecznik.pl/)
+🇵🇹 Portugal — CNCS (https://www.cncs.gov.pt/)
+🇷🇴 Romania — DNSC (https://dnsc.ro/)
+🇸🇰 Slovakia — SK-CERT (https://www.sk-cert.sk/)
+🇸🇮 Slovenia — SI-CERT (https://www.cert.si/)
+🇪🇸 Spain — INCIBE-CERT (https://www.incibe.es/) · CCN-CERT (https://www.ccn-cert.cni.es/)
+🇸🇪 Sweden — CERT-SE (https://www.cert.se/)
+🇨🇭 Switzerland — NCSC Switzerland (https://www.ncsc.admin.ch/) · SWITCH (https://www.switch.ch/)
+🇬🇧 United Kingdom — NCSC UK (https://www.ncsc.gov.uk/) · The Register (https://www.theregister.com/security/)
+
+##### EXPLOITED BY VENDOR (30 D, KEV — NOT ATTACK COUNTS) #####
+Mitel (8) = · Microsoft (5) ▲ · PaperCut (4) 🆕 · Acronis (3) 🆕 · Apple (3) ▲
+
+----------------------------------------------------------
+Generated automatically by SecDailyBrief
+
+
+Partager sur
+X : https://x.com/intent/tweet?text=%F0%9F%9A%A8%20New%20%23Cybersecurity%20alerts%0A-%20Halo%20Service%20Solutions%20HaloPSA%3A%20actively%20exploited%2C%20automatable%20%28CVSS%209.8%29%0A-%20The%20TranslatePress%20%E2%80%93%20Translate%20Multilingual%20sites%20with%20AI%20Translation%20plugin%20for%20WordPress%20is...%3A%20critical%20flaw%20%28CVSS%209.8%29%0ADetails%3A%20https%3A%2F%2Fis.gd%2FVlZNpb
+Bluesky : https://bsky.app/intent/compose?text=%F0%9F%9A%A8%20New%20%23Cybersecurity%20alerts%0A-%20Halo%20Service%20Solutions%20HaloPSA%3A%20actively%20exploited%2C%20automatable%20%28CVSS%209.8%29%0A-%20The%20TranslatePress%20%E2%80%93%20Translate%20Multilingual%20sites%20with%20AI%20Translation%20plugin%20for%20WordPress%20is...%3A%20critical%20flaw%20%28CVSS%209.8%29%0ADetails%3A%20https%3A%2F%2Fis.gd%2FVlZNpb
+Telegram : https://t.me/share/url?url=https%3A%2F%2Fis.gd%2FVlZNpb&text=%F0%9F%9A%A8%20New%20%23Cybersecurity%20alerts%0A-%20Halo%20Service%20Solutions%20HaloPSA%3A%20actively%20exploited%2C%20automatable%20%28CVSS%209.8%29%0A-%20The%20TranslatePress%20%E2%80%93%20Translate%20Multilingual%20sites%20with%20AI%20Translation%20plugin%20for%20WordPress%20is...%3A%20critical%20flaw%20%28CVSS%209.8%29
+Discord : https://discord.com/app
