@@ -1,0 +1,69 @@
+name: Relance des alertes
+
+# La planification de GitHub est « best-effort » et, mesure du 2 janvier 2027, elle ne
+# déclenchait que 3 passages d'alerte sur 24 créneaux horaires demandés (dernier à 07:42,
+# puis plus rien jusqu'à 11:17). Un moteur qui doit prévenir vite ne peut pas dépendre d'un
+# déclencheur qui saute huit fois sur dix.
+#
+# Ici, chaque passage d'alerte terminé programme le suivant : la chaîne s'entretient toute
+# seule, à cadence rapprochée (une trentaine de minutes), sans hôte externe ni compte tiers.
+# Le cron de `alerte.yml` reste en filet : si la chaîne casse, il la relance.
+#
+# Garde anti-emballement : avant de programmer quoi que ce soit, on regarde s'il existe déjà
+# un passage en file ou en cours (hors le nôtre). Sans cela, deux chaînes en parallèle
+# doubleraient le nombre de passages à chaque heure.
+
+on:
+  workflow_run:
+    workflows: ["Alerte cybersécurité"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      attente_secondes:
+        description: "Attente avant relance (défaut 1200 ; court = essai)"
+        required: false
+        default: ""
+
+permissions:
+  actions: write    # pour déclencher le passage suivant
+  contents: read
+
+jobs:
+  relance:
+    # Quel que soit le resultat du passage (succes, echec, annulation) : la chaine ne doit
+    # pas s'arreter parce qu'un passage a echoue.
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Programmer le passage suivant
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          COURANT: ${{ github.run_id }}
+          ATTENTE: ${{ inputs.attente_secondes }}
+        run: |
+          set -eu
+          attente="${ATTENTE:-1200}"
+          echo "Attente de ${attente} s avant de décider."
+          sleep "$attente"
+
+          # Délai aléatoire de 0 à 90 s : deux relances réveillées à la même seconde ne
+          # peuvent pas programmer deux passages à la fois.
+          sleep $((RANDOM % 90))
+
+          en_file=$(gh api "repos/$REPO/actions/workflows/alerte.yml/runs?status=queued&per_page=20" \
+            --jq "[.workflow_runs[] | select(.id != $COURANT)] | length" 2>/dev/null || echo 0)
+          en_cours=$(gh api "repos/$REPO/actions/workflows/alerte.yml/runs?status=in_progress&per_page=20" \
+            --jq "[.workflow_runs[] | select(.id != $COURANT)] | length" 2>/dev/null || echo 0)
+
+          if [ "${en_file:-0}" -gt 0 ] || [ "${en_cours:-0}" -gt 0 ]; then
+            echo "Un passage est déjà en file ($en_file) ou en cours ($en_cours) : rien à programmer."
+            exit 0
+          fi
+
+          gh workflow run alerte.yml --ref main
+          echo "Passage suivant programmé."
+
+      - name: Noter la relance
+        if: always()
+        run: echo "Relance traitée à $(date -u +%H:%M:%SZ)."
