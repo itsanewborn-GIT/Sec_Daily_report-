@@ -107,11 +107,12 @@ The aim is not to rank vulnerabilities by CVSS: it is to rank them by how much t
 
 ## Sources
 
-**190 RSS feeds and 18 API collectors**, in five families:
+**191 RSS feeds and 18 API collectors**, in five families:
 
 ```
 CERT & institutions   CERT-FR, CERT-EU, CISA, NCSC-NL, BSI, CERT-SE, NCSC UK…
-Vendors & labs        Cisco PSIRT, Palo Alto, AWS, Cloudflare, Microsoft, Elastic,
+Vendors & labs        Cisco PSIRT, Palo Alto, FortiGuard (PSIRT + Outbreak), AWS,
+                      Cloudflare, Microsoft, Elastic,
                       Unit 42, SentinelOne, Rapid7, Malwarebytes, Bitdefender…
 Press & analysis      BleepingComputer, The Record, SecurityWeek, The Hacker News,
                       Krebs, Dark Reading, CSO, Infosecurity, Next, 01net, Zataz…

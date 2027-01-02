@@ -1934,7 +1934,8 @@ FAMILLES_SOURCES = {
     **{nom: "Help Net Security" for nom in (
         "Help Net Security", "Help Net Security (Ransomware)")},
     **{nom: "Kaspersky" for nom in ("Kaspersky ICS CERT", "Securelist (Kaspersky)")},
-    **{nom: "Fortinet" for nom in ("FortiGuard PSIRT", "Fortinet Threat Research")},
+    **{nom: "Fortinet" for nom in ("FortiGuard PSIRT", "FortiGuard Outbreak Alert",
+                                   "Fortinet Threat Research")},
 }
 # Pistes API non câblées ici car elles ne produisent pas des articles RSS :
 # CIRCL CVE Search (JSON CVE), Feodo Tracker (IP de C2), GitHub Search (PoC).
@@ -2008,6 +2009,12 @@ RSS_SOURCES = [
     {"name": "SANS ISC Diary", "url": "https://isc.sans.edu/rssfeed.xml", "category": ALERTS},
     # Vulnérabilités / exploits / avis fournisseurs
     {"name": "FortiGuard PSIRT", "url": "https://filestore.fortinet.com/fortiguard/rss/ir.xml", "category": ALERTS},
+    # Outbreak Alerts : l'exploitation active vue par FortiGuard Labs, une entree par campagne
+    # (NemesIIS, React2Shell, Microsoft IIS…) et non par signature. Cadence longue : la dizaine
+    # d'entrees du flux couvre environ quatre mois.
+    {"name": "FortiGuard Outbreak Alert",
+     "url": "https://filestore.fortinet.com/fortiguard/rss/outbreakalert.xml",
+     "category": ALERTS, "cadence_jours": 30},
     {"name": "Microsoft MSRC", "url": "https://api.msrc.microsoft.com/update-guide/rss", "category": ALERTS, "max": 10},
     {"name": "Palo Alto Advisories", "url": "https://security.paloaltonetworks.com/rss.xml", "category": ALERTS},
     {"name": "Cisco PSIRT", "url": "https://sec.cloudapps.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml", "category": ALERTS},
@@ -2343,7 +2350,8 @@ SOURCE_WEIGHTS = {
     "NCSC-NL": 3, "CERT Polska": 3,
     "BSI CERT-Bund": 3, "CERT-SE": 3, "CERT.hr": 3, "SI-CERT": 3, "Full Disclosure": 2,
     "Safeonweb (Belgique)": 2, "SANS ISC Diary": 2,
-    "FortiGuard PSIRT": 3, "Microsoft MSRC": 3, "Palo Alto Advisories": 3,
+    "FortiGuard PSIRT": 3, "FortiGuard Outbreak Alert": 3,
+    "Microsoft MSRC": 3, "Palo Alto Advisories": 3,
     "Cisco PSIRT": 3, "Ivanti Advisories": 3, "oss-security": 2, "Chrome Releases": 2,
     "GitLab": 3, "Jenkins": 3, "Sploitus": 2,
     "Ubuntu (USN)": 3, "Red Hat (CVE)": 3,

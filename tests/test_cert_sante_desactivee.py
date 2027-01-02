@@ -9,7 +9,7 @@ def test_cert_sante_desactive_et_reversible():
     assert "CERT Santé (FR)" not in {s["name"] for s in veille.ALERT_SOURCES}
     assert "CERT Santé (FR)" not in {s["name"] for s in veille.sources_alerte()}
     # Les autres collecteurs épinglés et l'Orca ne changent pas.
-    assert len([s for s in veille.RSS_SOURCES if not s.get("disabled")]) == 188
+    assert len([s for s in veille.RSS_SOURCES if not s.get("disabled")]) == 189
 
 
 def test_zataz_est_reactive_apres_la_fin_du_challenge_cloudflare():
