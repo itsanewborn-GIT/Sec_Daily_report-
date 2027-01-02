@@ -2144,7 +2144,11 @@ RSS_SOURCES = [
     {"name": "Sploitus", "url": "https://sploitus.com/rss", "category": ALERTS, "age_cap": True},
     # OT / ICS : seul canal couvrant les automates, que les CERT generalistes ne traitent pas.
     {"name": "CISA ICS Advisories", "url": "https://www.cisa.gov/cybersecurity-advisories/ics-advisories.xml", "category": ALERTS},
-    {"name": "CVEfeed", "url": "https://cvefeed.io/rssfeed/latest.xml", "category": ALERTS, "max": 5},
+    # Plafond releve de 5 a 25 le 2 janvier 2027 : le flux en publie 25 et la lecture est deja
+    # payee. A 5, CVE-2026-163818 (TRENDnet, CVSS v3 7.3) tombait sous la coupe alors que ses
+    # voisines passaient — c'est notre seul relais des CVE de la CNA VulDB.
+    {"name": "CVEfeed", "url": "https://cvefeed.io/rssfeed/latest.xml", "category": ALERTS,
+     "max": 25},
     {"name": "Zero Day Initiative", "url": "https://www.zerodayinitiative.com/rss/published/", "category": ALERTS},
     {"name": "Exploit-DB", "url": "https://www.exploit-db.com/rss.xml", "category": ALERTS},
     # Dark web / ransomware
