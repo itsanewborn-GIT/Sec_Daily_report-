@@ -16,6 +16,9 @@ partage.json
 # Archive des rapports envoyes : meme regle, elle vit sur la branche « data ».
 # Sans cette ligne, un `git add -A` apres un `_check_veille.py` la ramasse.
 /archive/
+# Journal du run, relu par le publieur social pour rediger les posts d'alerte.
+journal.log
+journal.log.1
 dernier_run.json
 
 # Python

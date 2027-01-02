@@ -15,6 +15,7 @@ import io
 import ipaddress
 import json
 import logging
+import logging.handlers
 import os
 import random
 import re
@@ -50,6 +51,22 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+#: Journal fichier : le publieur social relit les lignes « major … » pour rediger les posts
+#: d'alerte (il attend un horodatage en tete, format « %Y-%m-%d %H:%M:%S »). Sans ce fichier,
+#: les lots d'alerte partent avec un simple numero de CVE et aucun mot-cle. Mesure du
+#: 2 janvier 2027 : le publieur lisait journal.log, que rien n'ecrivait, et composait
+#: « - CVE-2026-156503: » vide. Le fichier est sauvegarde avec l'etat (branche data).
+JOURNAL_FICHIER = "journal.log"
+JOURNAL_MAX_OCTETS = 2_000_000
+try:
+    _journal = logging.handlers.RotatingFileHandler(
+        JOURNAL_FICHIER, maxBytes=JOURNAL_MAX_OCTETS, backupCount=1, encoding="utf-8")
+    _journal.setFormatter(logging.Formatter(
+        "%(asctime)s %(levelname)s %(message)s", "%Y-%m-%d %H:%M:%S"))
+    _journal.setLevel(logging.INFO)
+    logging.getLogger().addHandler(_journal)
+except OSError:  # disque en lecture seule : le rapport continue, seul le journal manque
+    pass
 log = logging.getLogger("noursecbot")
 
 
