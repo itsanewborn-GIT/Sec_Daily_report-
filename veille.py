@@ -1842,6 +1842,41 @@ VULDB_MAX_ITEMS = 100
 VULDB_MAX_RESPONSE = 524_288
 VULDB_RSS_ENABLED = _env_bool("VULDB_RSS_ENABLED", False)
 VULDB_STACK_ONLY = _env_bool("VULDB_STACK_ONLY", True)
+# CVE List (cvelistV5) : la source qui manquait le 2 janvier 2027. Une CVE de la CNA bcorg
+# (Bouncy Castle) publiee a 08:11 n'etait ni dans GitHub Advisory, ni encore dans NVD, ni dans
+# le miroir CIRCL — seule la CVE List l'avait, 4 minutes apres publication. Le canal Telegram
+# qui la montrait lit ce depot, et son message en reprend mot pour mot le vecteur et les
+# references. Le flux n'est pas cher (mesure du 2 janvier : 104 commits en 27 h, 269 CVE
+# nouvelles, ~1 commit toutes les 16 min) mais il est *volumineux* : sans filtre, +269 fiches
+# par jour pour environ 500 articles collectes. D'ou le tri a l'entree.
+SOURCE_CVE_LIST = "CVE List (cvelistV5)"
+CVE_LIST_COMMITS_API = "https://api.github.com/repos/CVEProject/cvelistV5/commits"
+CVE_LIST_RAW = "https://raw.githubusercontent.com/CVEProject/cvelistV5/{sha}/{chemin}"
+CVE_LIST_STATE_FILE = "cve_list_state.json"
+CVE_LIST_STATE_VERSION = 1
+CVE_LIST_STATE_MAX = 5000
+CVE_LIST_PAGES = _env_int("CVE_LIST_PAGES", 3, 1)
+CVE_LIST_COMMITS_MAX = _env_int("CVE_LIST_COMMITS_MAX", 40, 1)
+#: Plancher CVSS, en dixiemes (7.0 par defaut) : mesure du 2 janvier 2027, 35 % des CVE
+#: publiees sont a 7 ou plus, soit ~94 fiches par jour ; a 6 ce serait 162, a 4 pres de 240.
+CVE_LIST_CVSS_MIN = _env_int("CVE_LIST_CVSS_MIN_X10", 70, 0) / 10
+CVE_LIST_MAX = _env_int("CVE_LIST_MAX", 60, 1)
+#: Surveillance textuelle : le perimetre du projet (Fortinet, CMS, socle), la pile suivie par
+#: `detect_stack`, et les produits cites le 2 janvier 2027 dans la demande (« bouncy castle »).
+#: Surchargeable par `CVE_LIST_MOTS_CLES` (liste separee par des virgules).
+CVE_LIST_MOTS_CLES = tuple(
+    mot.strip().lower() for mot in _env_str(
+        "CVE_LIST_MOTS_CLES",
+        "fortinet,fortios,fortianalyzer,fortiweb,forticlient,fortimanager,"
+        "wordpress,woocommerce,drupal,joomla,typo3,magento,prestashop,"
+        "openssl,bouncy castle,tomcat,spring,log4j,keycloak,struts,"
+        "citrix,ivanti,veeam,exchange server,sharepoint,"
+        "gitlab,jenkins,atlassian,confluence,jira,"
+        "kubernetes,docker,vmware,proxmox,"
+        "box,slack,teams,outlook",
+    ).split(",")
+    if mot.strip()
+)
 # Patchstack : la base https://patchstack.com/database n'offre ni flux ni API gratuite
 # (mesure du 2 janvier 2027 : `/database/api/v2/latest` -> 401 sans PSKey, `/database/` rendu
 # par JavaScript, `/feed/` et `/rss/` sans flux, robots.txt interdit `/api/`). Mais Patchstack
@@ -1967,6 +2002,7 @@ EXTRA_SOURCE_NAMES = (
     SOURCE_EUVD, SOURCE_VULDB, SOURCE_REDHAT, SOURCE_NVD,
     SOURCE_METASPLOIT,
     SOURCE_GCP, SOURCE_SIEMENS, SOURCE_VULNCHECK, SOURCE_EDGAR, SOURCE_IPS,
+    SOURCE_CVE_LIST,
 )
 EXTRA_SOURCES = len(EXTRA_SOURCE_NAMES)
 REGISTRES_EXPLOITATION = frozenset({SOURCE_KEV, SOURCE_VULNCHECK, SOURCE_EUVD})
@@ -2377,6 +2413,7 @@ SOURCE_LINKS: dict[str, str] = {s["name"]: _site_root(s["url"]) for s in RSS_SOU
 SOURCE_LINKS[SOURCE_KEV] = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
 SOURCE_LINKS[SOURCE_GITHUB] = "https://github.com/advisories"
 SOURCE_LINKS[SOURCE_PATCHSTACK] = PATCHSTACK_LINK
+SOURCE_LINKS[SOURCE_CVE_LIST] = "https://www.cve.org/CVERecord?id="
 SOURCE_LINKS[SOURCE_RANSOMWARE_API] = "https://www.ransomware.live/"
 SOURCE_LINKS[SOURCE_RANSOMWARE_TAXII] = "https://www.ransomware.live/"
 SOURCE_LINKS[SOURCE_RANSOMLOOK] = "https://www.ransomlook.io/"
@@ -2434,6 +2471,8 @@ SOURCE_WEIGHTS = {
     "CyberScoop (Ransomware)": 2, "FrenchBreaches": 2,
     "Databreaches.net": 2, "CNIL": 1, "Dark Web Informer": 2,
     "GitHub Advisory": 3, "Patchstack (CNA)": 3, "CISA KEV": 3,
+    # Source de reference et de decouverte, pas un avis d'editeur : poids modere.
+    "CVE List (cvelistV5)": 2,
     "BleepingComputer": 1, "The Hacker News": 1, "Krebs on Security": 2,
     "Cybersecurity Dive": 2,
     "The Record": 2, "SecurityWeek": 1, "Dark Reading": 2, "Help Net Security": 1,
@@ -7760,6 +7799,269 @@ def collect_patchstack_cna(session: requests.Session, since: datetime):
     return gardees, None
 
 
+def _charger_etat_cve_list() -> dict:
+    """Etat du collecteur : dernier commit traite et CVE deja retenues."""
+    try:
+        brut = json.loads(Path(CVE_LIST_STATE_FILE).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as exc:
+        log.warning("%s: etat illisible (%s), nouveau depart", SOURCE_CVE_LIST, type(exc).__name__)
+        return {}
+    if not isinstance(brut, dict) or brut.get("version") != CVE_LIST_STATE_VERSION:
+        return {}
+    vus = brut.get("vus")
+    return {
+        "sha": str(brut.get("sha") or ""),
+        "horodatage": str(brut.get("horodatage") or ""),
+        "vus": [str(x) for x in vus[:CVE_LIST_STATE_MAX * 2]] if isinstance(vus, list) else [],
+    }
+
+
+def _enregistrer_etat_cve_list(sha: str, vus: list[str]) -> None:
+    if len(vus) > CVE_LIST_STATE_MAX:
+        vus = vus[-CVE_LIST_STATE_MAX:]
+    if not _write_json_atomic(CVE_LIST_STATE_FILE, {
+            "version": CVE_LIST_STATE_VERSION, "sha": sha,
+            "horodatage": datetime.now(timezone.utc).isoformat(), "vus": vus}):
+        log.warning("%s: etat non ecrit", SOURCE_CVE_LIST)
+
+
+def _cve_list_cvss(conteneur: dict) -> float:
+    """Meilleur score CVSS de la fiche, toutes versions confondues ; 0 si aucun."""
+    meilleur = 0.0
+    for metrique in conteneur.get("metrics") or []:
+        if not isinstance(metrique, dict):
+            continue
+        for valeur in metrique.values():
+            if isinstance(valeur, dict):
+                score = valeur.get("baseScore")
+                if isinstance(score, (int, float)) and not isinstance(score, bool):
+                    meilleur = max(meilleur, float(score))
+    return meilleur
+
+
+def _cve_list_texte(conteneur: dict) -> str:
+    """Tout ce qui peut signaler le perimetre : titre, descriptions, produits, references."""
+    morceaux = [str(conteneur.get("title") or "")]
+    for description in conteneur.get("descriptions") or []:
+        if isinstance(description, dict):
+            morceaux.append(str(description.get("value") or ""))
+    for affecte in conteneur.get("affected") or []:
+        if isinstance(affecte, dict):
+            morceaux.append(f"{affecte.get('vendor') or ''} {affecte.get('product') or ''}")
+    for reference in conteneur.get("references") or []:
+        if isinstance(reference, dict):
+            morceaux.append(str(reference.get("url") or ""))
+    return " ".join(morceaux)
+
+
+def _cve_list_retenue(texte: str, cvss: float) -> bool:
+    """Tri a l'entree : gravite suffisante, ou perimetre cite, ou mot-cle surveille.
+
+    Sans ce tri, la CVE List ajouterait ~269 fiches par jour (mesure du 2 janvier 2027),
+    dont l'essentiel est de la petite vulnerabilite d'editeur. Le plancher CVSS de 7 en
+    garde ~94 ; les mots-cles rattrapent ce qui compte pour ce projet meme quand le score
+    est bas — c'est le cas de l'exemple du jour, Bouncy Castle a 4.6.
+    """
+    if cvss >= CVE_LIST_CVSS_MIN:
+        return True
+    if detect_stack(texte):
+        return True
+    minuscule = texte.lower()
+    return any(mot in minuscule for mot in CVE_LIST_MOTS_CLES)
+
+
+def _cve_list_article(cve_id: str, fiche: dict) -> Article | None:
+    """Traduit une fiche CVE 5.x en Article, ou None si elle est inexploitable."""
+    meta = fiche.get("cveMetadata") if isinstance(fiche, dict) else None
+    if not isinstance(meta, dict):
+        return None
+    conteneur = (fiche.get("containers") or {}).get("cna")
+    if not isinstance(conteneur, dict):
+        return None
+    try:
+        date = datetime.fromisoformat(
+            str(meta.get("datePublished") or meta.get("dateUpdated") or "").replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    if date.tzinfo is None:
+        date = date.replace(tzinfo=timezone.utc)
+    descriptions = [str(d.get("value") or "") for d in conteneur.get("descriptions") or []
+                    if isinstance(d, dict) and str(d.get("lang") or "").lower().startswith("en")]
+    description = max(descriptions, key=len) if descriptions else ""
+    titre = " ".join(str(conteneur.get("title") or description or "CVE").split())
+    produits = ", ".join(
+        f"{a.get('vendor') or '?'} {a.get('product') or ''}".strip()
+        for a in conteneur.get("affected") or [] if isinstance(a, dict))[:300]
+    cvss = _cve_list_cvss(conteneur)
+    if cvss >= 9:
+        gravite, gravite_externe = "critical", 5
+    elif cvss >= 7:
+        gravite, gravite_externe = "high", 3
+    elif cvss >= 4:
+        gravite, gravite_externe = "moderate", 1
+    else:
+        gravite, gravite_externe = "low", 0
+    score = 4 + gravite_externe + (2 if cvss >= 9 else 0)
+    score += SOURCE_WEIGHTS.get(SOURCE_CVE_LIST, 0)
+    texte = _cve_list_texte(conteneur)
+    countries = detect_countries(texte)
+    detail = " ".join(x for x in (description, f"Affected: {produits}" if produits else "") if x)
+    return Article(
+        source=SOURCE_CVE_LIST,
+        title=f"{cve_id}: {titre}"[:300],
+        link=f"https://www.cve.org/CVERecord?id={cve_id}",
+        date=date,
+        category=ALERTS,
+        detail=detail[:1600] or titre[:1600],
+        tags=analyse_badges(texte, countries),
+        score=score,
+        severity=severity_badge(score),
+        countries=countries,
+        stack=detect_stack(texte),
+        cves=(cve_id,),
+        ttps=detect_ttps(texte),
+        actors=detect_actors(texte),
+        cvss=cvss or None,
+        signaux_texte=signaux_du_texte(texte),
+        gravite_externe=gravite_externe,
+        contexte_score=4,
+    )
+
+
+def _cve_list_commits(session: requests.Session, entetes: dict,
+                      depuis: str) -> list[dict]:
+    """Commits du depot, du plus recent au plus ancien, bornes par CVE_LIST_PAGES."""
+    commits: list[dict] = []
+    for page in range(1, CVE_LIST_PAGES + 1):
+        reponse = session.get(CVE_LIST_COMMITS_API, headers=entetes, stream=True, timeout=TIMEOUT,
+                              params={"per_page": 100, "page": page, "since": depuis})
+        _verifier(reponse)
+        lot = _json_borne(reponse)
+        if not isinstance(lot, list):
+            raise ValueError("format de commits inattendu")
+        commits.extend(c for c in lot if isinstance(c, dict))
+        if len(lot) < 100:
+            break
+    return commits
+
+
+def _cve_list_fichiers(session: requests.Session, entetes: dict, sha: str) -> list[tuple[str, str]]:
+    """(CVE, chemin) des fiches ajoutees par un commit."""
+    reponse = session.get(f"{CVE_LIST_COMMITS_API}/{sha}", headers=entetes,
+                          stream=True, timeout=TIMEOUT)
+    _verifier(reponse)
+    detail = _json_borne(reponse)
+    fichiers: list[tuple[str, str]] = []
+    for entree in (detail.get("files") if isinstance(detail, dict) else None) or []:
+        chemin = str((entree or {}).get("filename") or "")
+        trouve = re.fullmatch(r"cves/\d{4}/\d+xxx/(CVE-\d{4}-\d+)\.json", chemin)
+        if trouve:
+            fichiers.append((trouve.group(1).upper(), chemin))
+    return fichiers
+
+
+def collect_cve_list(session: requests.Session, since: datetime):
+    """Nouvelles CVE de la CVE List, filtrees a l'entree.
+
+    Le premier passage amorce : il memorise la tete du depot et ne publie rien. Les suivants
+    ne lisent que les commits posterieurs, ce qui rend le cout horaire negligeable (mesure du
+    2 janvier 2027 : un commit toutes les 16 minutes, souvent une seule fiche).
+    """
+    entetes = {"Accept": "application/vnd.github+json"}
+    if GITHUB_TOKEN:
+        entetes["Authorization"] = f"Bearer {GITHUB_TOKEN}"
+    etat = _charger_etat_cve_list()
+    connu = etat.get("sha") or ""
+    depuis = etat.get("horodatage") or since.astimezone(timezone.utc).isoformat()
+    try:
+        commits = _cve_list_commits(session, entetes, depuis)
+    except (requests.RequestException, ValueError) as exc:
+        log.warning("%s: %s", SOURCE_CVE_LIST, _raison_courte(exc))
+        return [], f"{SOURCE_CVE_LIST}: {_raison_courte(exc)}"
+    if not commits:
+        log.info("%s: 0 new", SOURCE_CVE_LIST)
+        return [], None
+    tete = str(commits[0].get("sha") or "")
+    if not connu:
+        _enregistrer_etat_cve_list(tete, list(etat.get("vus") or []))
+        log.info("%s: amorcage, tete %s memorisee sans rien publier", SOURCE_CVE_LIST, tete[:8])
+        return [], None
+    nouveaux: list[dict] = []
+    tronque = False
+    for commit in commits:
+        if str(commit.get("sha") or "") == connu:
+            break
+        nouveaux.append(commit)
+        if len(nouveaux) >= CVE_LIST_COMMITS_MAX:
+            tronque = True
+            break
+    if not nouveaux:
+        _enregistrer_etat_cve_list(tete, list(etat.get("vus") or []))
+        log.info("%s: 0 new", SOURCE_CVE_LIST)
+        return [], None
+    vus = list(etat.get("vus") or [])
+    connus = set(vus)
+    erreurs: list[str] = []
+    articles: list[Article] = []
+    for commit in nouveaux:
+        sha = str(commit.get("sha") or "")
+        try:
+            fichiers = _cve_list_fichiers(session, entetes, sha)
+        except (requests.RequestException, ValueError) as exc:
+            erreurs.append(_raison_courte(exc))
+            continue
+        for cve_id, chemin in fichiers:
+            if cve_id in connus:
+                continue
+            try:
+                reponse = _get_publique(session, CVE_LIST_RAW.format(sha=sha, chemin=chemin),
+                                        https_seulement=True, timeout=TIMEOUT)
+                try:
+                    if reponse.status_code != 200:
+                        raise ValueError(f"raw HTTP {reponse.status_code}")
+                    fiche = _json_borne(reponse)
+                finally:
+                    reponse.close()
+            except Exception as exc:  # noqa: BLE001 - une fiche illisible n'arrete pas les autres
+                erreurs.append(_raison_courte(exc))
+                continue
+            conteneur = (fiche.get("containers") or {}).get("cna") if isinstance(fiche, dict) else None
+            if not isinstance(conteneur, dict):
+                continue
+            if not _cve_list_retenue(_cve_list_texte(conteneur), _cve_list_cvss(conteneur)):
+                connus.add(cve_id)          # écarte définitivement, sans peser sur l'état
+                continue
+            article = _cve_list_article(cve_id, fiche)
+            if article is None:
+                continue
+            connus.add(cve_id)
+            vus.append(cve_id)
+            articles.append(article)
+            if len(articles) >= CVE_LIST_MAX:
+                tronque = True
+                break
+        if len(articles) >= CVE_LIST_MAX:
+            break
+    # Etat : la tete du depot, sauf si l'on a tronque — on reprend alors au parent du plus
+    # ancien commit traite, pour ne pas sauter en silence ce qui restait a lire.
+    nouveau_sha = tete
+    if tronque and nouveaux:
+        parents = (nouveaux[-1].get("parents") if isinstance(nouveaux[-1], dict) else None) or []
+        parent = str(parents[0].get("sha") or "") if parents and isinstance(parents[0], dict) else ""
+        if re.fullmatch(r"[0-9a-f]{40}", parent):
+            nouveau_sha = parent
+            log.warning("%s: arret sur plafond, reprise au commit %s", SOURCE_CVE_LIST, parent[:8])
+    _enregistrer_etat_cve_list(nouveau_sha, vus)
+    articles.sort(key=lambda a: (a.score, a.date), reverse=True)
+    gardees = _plafonner(articles, CVE_LIST_MAX, SOURCE_CVE_LIST)
+    log.info("%s: %d new (%d commit(s) lus)", SOURCE_CVE_LIST, len(gardees), len(nouveaux))
+    if erreurs and not gardees:
+        return gardees, f"{SOURCE_CVE_LIST}: {erreurs[0]}"
+    return gardees, None
+
+
 def top_vendors(vulns: list[dict], today: str, days: int = VENDORS_DAYS,
                 n: int = VENDORS_N) -> list[dict]:
     """Fournisseurs avec le plus de failles ajoutées au KEV sur `days` jours.
@@ -10684,6 +10986,9 @@ COLLECTEURS = (
     (SOURCE_IPS, _appel_collect_ips),
     (SOURCE_METASPLOIT, lambda session, since, seen: collect_metasploit_cves(session)),
     (SOURCE_GCP, lambda session, since, seen: collect_gcp(session, since)),
+    # En dernier : son lien (cve.org) differe de celui des autres sources, mais un article
+    # dont toutes les CVE sont deja connues se replie sur les precedents.
+    (SOURCE_CVE_LIST, lambda session, since, seen: collect_cve_list(session, since)),
 )
 
 

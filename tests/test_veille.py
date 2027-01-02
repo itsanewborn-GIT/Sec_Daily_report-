@@ -1026,6 +1026,7 @@ def test_chaque_collecteur_api_est_declare_dans_le_total():
         "collect_gcp": veille.SOURCE_GCP,
         "collect_github_advisories": veille.SOURCE_GITHUB,
         "collect_patchstack_cna": veille.SOURCE_PATCHSTACK,
+        "collect_cve_list": veille.SOURCE_CVE_LIST,
         "collect_hibp": veille.SOURCE_HIBP,
         "collect_metasploit_cves": veille.SOURCE_METASPLOIT,
         "collect_nvd_vendors": veille.SOURCE_NVD,

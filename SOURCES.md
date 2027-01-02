@@ -27,9 +27,9 @@ the re-enable does not replay a backlog. FrenchBreaches keeps its main official 
 official fallback on the same domain (`https://frenchbreaches.com/blog/feed.xml`), because
 Cloudflare still challenged that other site intermittently on 21–22 December.
 
-The catalogue holds **213 sources** (193 RSS feeds and 20 API collectors). A fully configured
-run attempts **207** of them (189 RSS feeds and 18 API collectors); with the optional VulDB
-RSS monitor left off it is 206. Without `RANSOMWARE_API_KEY` the PRO TAXII
+The catalogue holds **214 sources** (193 RSS feeds and 21 API collectors). A fully configured
+run attempts **212** of them (191 RSS feeds and 21 API collectors); with the optional VulDB
+RSS monitor left off it is 211, and 207 without any of the optional credentials. Without `RANSOMWARE_API_KEY` the PRO TAXII
 collector is idle; without `VULNCHECK_API_KEY` the VulnCheck collector is idle; without
 `ABUSECH_AUTH_KEY` the MalwareBazaar collector is idle; without `OTX_API_KEY` the AlienVault
 OTX collector is idle; without the optional `VULDB_RSS_ENABLED` switch the VulDB collector is idle. None is attempted or counted in the report denominator. Historical rows and weights are kept.
@@ -220,10 +220,44 @@ publication rhythm; they are lookup tables, and they carry their own terms.
 | **GitHub Advisory Database** | advisories for open-source components | CC BY 4.0 |
 | **Patchstack** (CNA records) | WordPress plugin/theme advisories, read through GitHub Advisory and attributed by CVE assigner | [Patchstack site terms](https://patchstack.com/terms-of-service/); API access is paid, no key used here |
 | **CVE List V5** (`cvelistV5`) | CVE records the day they are published, with their `affected` products | [CVE Program Terms of Use](https://www.cve.org/Legal/TermsOfUse) |
+| **CVE List — new records stream** | every new CVE, read from the `cvelistV5` repository commits (not only those with a GHSA) | [CVE Program Terms of Use](https://www.cve.org/Legal/TermsOfUse) |
 | **EPSS** (FIRST) | exploitation probability | to confirm before redistribution |
 | **EUVD** (ENISA) | European vulnerability database | to confirm before redistribution |
 | **VulnCheck KEV** | exploited-in-the-wild, earlier and broader than CISA KEV | free, attribution to VulnCheck required |
 | **Vulnerability-Lookup sightings** (CIRCL) | exploitation and public PoC evidence per CVE, with source and date | public API, no key |
+
+### CVE List (cvelistV5) as a source, 2 January 2027
+
+Measured with CVE-2026-103616 (Bouncy Castle BC-JAVA, CVSS 4.6, published 08:11:24Z): the
+record was **absent** from GitHub Advisory (`?cve_id=` returns nothing), **not yet ingested**
+by NVD (the index answers `totalResults: 1` with an empty `vulnerabilities` list), and **absent
+from the CIRCL mirror** six pages deep, although its siblings 103614 and 103617 were there. Only
+the CVE List had it, four minutes after publication, in the `cvelistV5` commit `f668a391`
+(`cves/2026/103xxx/CVE-2026-103616.json`). A Telegram channel that alerted on it reproduces the
+record word for word: same 08:11 UTC timestamp, same CVSS v4.0 vector, same two references.
+
+The stream is cheap but large: 104 commits in 27 h (~1 every 16 minutes), 269 new CVEs and 104
+updates, about 477 requests per day. Unfiltered, it would add 269 records a day to a report of
+roughly five hundred articles. Hence **entry filtering**, in this order:
+
+- **CVSS ≥ 7.0** (`CVE_LIST_CVSS_MIN_X10`, default 70). Measured on 63 records that day: 35 %
+  of new CVEs are 7 or above (~94 a day), 60 % are 6 or above (~162), 89 % are 4 or above.
+- **detected stack** (`detect_stack`, same code as the rest of the engine);
+- **watched keyword** (`CVE_LIST_MOTS_CLES`, overridable): the project perimeter (Fortinet,
+  WordPress and other CMS), the platform layer (openssl, tomcat, spring, log4j, keycloak,
+  kubernetes, docker, vmware), the tracked editors (citrix, ivanti, veeam, exchange, gitlab,
+  jenkins, atlassian), the personal stack, and `bouncy castle` — the case that motivated the
+  source, which no CVSS floor would have caught at 4.6.
+
+State is `cve_list_state.json` (head commit + up to 5 000 remembered CVEs, saved with the run
+state). The first pass **bootstraps**: it stores the head and publishes nothing. Then each pass
+reads only the commits after that head — measured on the 07:30→09:15 window, 9 commits and
+16 retained CVEs — and if a cap truncates the work, the state rolls back to the parent of the
+oldest commit read, so nothing is skipped in silence. Weight 2, like a reference source; with
+CVSS ≥ 9 plus the critical bonus the ceiling is 13, under the alert threshold of 14, so this
+source can never page on its own. It is declared **last** in `COLLECTEURS`: its link is
+`cve.org`, and an article whose CVEs are already known folds into the earlier, stronger one as
+corroboration.
 
 ### Patchstack (CNA), 2 January 2027
 

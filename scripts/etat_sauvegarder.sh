@@ -5,7 +5,7 @@
 # (Ne pas protéger cette branche, sinon le force-push sera refusé.)
 set -euo pipefail
 BRANCHE="${ETAT_BRANCHE:-data}"
-FICHIERS=(seen.json stats.db kev_cache.json ssvc_cache.json alertes_envoyees.json alertes_en_attente.json alertes_publiees.json metasploit_cache.json vuldb_seen.json derniere_veille.json journal.log patchstack_cache.json state/publications.json)
+FICHIERS=(seen.json stats.db kev_cache.json ssvc_cache.json alertes_envoyees.json alertes_en_attente.json alertes_publiees.json metasploit_cache.json vuldb_seen.json derniere_veille.json journal.log patchstack_cache.json cve_list_state.json state/publications.json)
 DOSSIERS=(archive)
 REMOTE="${ETAT_REMOTE:-}"
 if [ -z "$REMOTE" ]; then

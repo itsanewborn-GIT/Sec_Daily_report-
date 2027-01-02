@@ -4,7 +4,7 @@
 # plutôt que de repartir d'une base vide qui écraserait l'historique à la sauvegarde.
 set -euo pipefail
 BRANCHE="${ETAT_BRANCHE:-data}"
-FICHIERS=(seen.json stats.db kev_cache.json ssvc_cache.json alertes_envoyees.json alertes_en_attente.json alertes_publiees.json metasploit_cache.json vuldb_seen.json derniere_veille.json journal.log patchstack_cache.json state/publications.json)
+FICHIERS=(seen.json stats.db kev_cache.json ssvc_cache.json alertes_envoyees.json alertes_en_attente.json alertes_publiees.json metasploit_cache.json vuldb_seen.json derniere_veille.json journal.log patchstack_cache.json cve_list_state.json state/publications.json)
 # L'archive des rapports est un dossier : la page sociale du jour relit ses trois fichiers.
 DOSSIERS=(archive)
 
