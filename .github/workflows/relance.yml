@@ -61,7 +61,9 @@ jobs:
             exit 0
           fi
 
-          gh workflow run alerte.yml --ref main
+          # `--repo` est obligatoire : sans dépôt local extrait, `gh workflow run` cherche
+          # un .git autour du répertoire courant et échoue (« not a git repository »).
+          gh workflow run alerte.yml --ref main --repo "$REPO"
           echo "Passage suivant programmé."
 
       - name: Noter la relance
