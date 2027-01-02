@@ -11113,8 +11113,8 @@ def archiver_rapport(jour: str, html_report: str, text_report: str,
         if quand < limite:
             try:
                 chemin.unlink()
-            except OSError:
-                pass
+            except OSError as exc:
+                log.warning("Purge archive impossible pour %s: %s", chemin, exc)
     return ecrits
 
 
