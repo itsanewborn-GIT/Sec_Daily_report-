@@ -7934,6 +7934,16 @@ def _cve_list_article(cve_id: str, fiche: dict) -> Article | None:
     )
 
 
+def _cve_list_parent(commit: dict) -> str:
+    """SHA du parent d'un commit, ou chaine vide si la reponse ne le donne pas."""
+    parents = (commit.get("parents") if isinstance(commit, dict) else None) or []
+    if parents and isinstance(parents[0], dict):
+        sha = str(parents[0].get("sha") or "")
+        if re.fullmatch(r"[0-9a-f]{40}", sha):
+            return sha
+    return ""
+
+
 def _cve_list_commits(session: requests.Session, entetes: dict,
                       depuis: str) -> list[dict]:
     """Commits du depot, du plus recent au plus ancien, bornes par CVE_LIST_PAGES."""
@@ -8009,12 +8019,17 @@ def collect_cve_list(session: requests.Session, since: datetime):
     connus = set(vus)
     erreurs: list[str] = []
     articles: list[Article] = []
+    #: Commit dont la lecture a echoue, le plus recent rencontre. Sans cela l'etat avancait
+    #: jusqu'a la tete et les CVE de ce commit etaient perdues pour de bon — une panne reseau
+    #: d'une seconde devenait un trou definitif.
+    echec: dict | None = None
     for commit in nouveaux:
         sha = str(commit.get("sha") or "")
         try:
             fichiers = _cve_list_fichiers(session, entetes, sha)
         except (requests.RequestException, ValueError) as exc:
             erreurs.append(_raison_courte(exc))
+            echec = echec or commit
             continue
         for cve_id, chemin in fichiers:
             if cve_id in connus:
@@ -8030,6 +8045,7 @@ def collect_cve_list(session: requests.Session, since: datetime):
                     reponse.close()
             except Exception as exc:  # noqa: BLE001 - une fiche illisible n'arrete pas les autres
                 erreurs.append(_raison_courte(exc))
+                echec = echec or commit
                 continue
             conteneur = (fiche.get("containers") or {}).get("cna") if isinstance(fiche, dict) else None
             if not isinstance(conteneur, dict):
@@ -8048,15 +8064,22 @@ def collect_cve_list(session: requests.Session, since: datetime):
                 break
         if len(articles) >= CVE_LIST_MAX:
             break
-    # Etat : la tete du depot, sauf si l'on a tronque — on reprend alors au parent du plus
-    # ancien commit traite, pour ne pas sauter en silence ce qui restait a lire.
+    # Etat : la tete du depot, sauf troncature ou echec de lecture — on ne pretend jamais avoir
+    # lu ce qu'on n'a pas lu. Le point de reprise est le parent du plus ancien travail non fait :
+    # celui de la troncature quand elle a eu lieu (il est forcement plus ancien), sinon celui du
+    # commit dont la lecture a echoue.
     nouveau_sha = tete
     if tronque and nouveaux:
-        parents = (nouveaux[-1].get("parents") if isinstance(nouveaux[-1], dict) else None) or []
-        parent = str(parents[0].get("sha") or "") if parents and isinstance(parents[0], dict) else ""
-        if re.fullmatch(r"[0-9a-f]{40}", parent):
+        parent = _cve_list_parent(nouveaux[-1])
+        if parent:
             nouveau_sha = parent
             log.warning("%s: arret sur plafond, reprise au commit %s", SOURCE_CVE_LIST, parent[:8])
+    elif echec is not None:
+        parent = _cve_list_parent(echec)
+        if parent:
+            nouveau_sha = parent
+            log.warning("%s: lecture incomplete, reprise au commit %s",
+                        SOURCE_CVE_LIST, parent[:8])
     _enregistrer_etat_cve_list(nouveau_sha, vus)
     articles.sort(key=lambda a: (a.score, a.date), reverse=True)
     gardees = _plafonner(articles, CVE_LIST_MAX, SOURCE_CVE_LIST)

@@ -197,3 +197,22 @@ def test_declaration_de_la_source():
     assert veille.SOURCE_WEIGHTS[veille.SOURCE_CVE_LIST] == 2
     assert veille.SOURCE_LINKS[veille.SOURCE_CVE_LIST].startswith("https://www.cve.org/")
     assert veille.SOURCE_CVE_LIST in [nom for nom, _ in veille.COLLECTEURS]
+
+
+def test_echec_de_lecture_ne_saute_pas_la_cve(monkeypatch):
+    """Une panne sur un commit ne doit pas faire avancer l'état au-delà : elle se rejoue."""
+    fiches = {"CVE-2026-103616": _fiche("CVE-2026-103616", 9.8), "CVE-2026-163818": _fiche("CVE-2026-163818", 9.5)}
+    session, depuis = _installe(monkeypatch, fiches=fiches, commits=(3, 2), etat_sha=_sha(1))
+    # Le détail du commit 2 échoue (panne réseau), le 3 passe.
+    detail_ok = session.get
+
+    def get(url, params=None, headers=None, stream=None, timeout=None):
+        if url == f"{veille.CVE_LIST_COMMITS_API}/{_sha(2)}":
+            raise requests.ConnectionError("panne passagère")
+        return detail_ok(url, params=params, headers=headers, stream=stream, timeout=timeout)
+
+    monkeypatch.setattr(session, "get", get)
+    veille.collect_cve_list(session, depuis)
+    etat = json.loads(Path(veille.CVE_LIST_STATE_FILE).read_text(encoding="utf-8"))
+    # On reprend au parent du commit en échec (ici 1), pas à la tête (3).
+    assert etat["sha"] == _sha(1)
