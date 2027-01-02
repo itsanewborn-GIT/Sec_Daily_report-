@@ -27,9 +27,9 @@ the re-enable does not replay a backlog. FrenchBreaches keeps its main official 
 official fallback on the same domain (`https://frenchbreaches.com/blog/feed.xml`), because
 Cloudflare still challenged that other site intermittently on 21–22 December.
 
-The catalogue holds **212 sources** (193 RSS feeds and 19 API collectors). A fully configured
-run attempts **206** of them (189 RSS feeds and 17 API collectors); with the optional VulDB
-RSS monitor left off it is 205. Without `RANSOMWARE_API_KEY` the PRO TAXII
+The catalogue holds **213 sources** (193 RSS feeds and 20 API collectors). A fully configured
+run attempts **207** of them (189 RSS feeds and 18 API collectors); with the optional VulDB
+RSS monitor left off it is 206. Without `RANSOMWARE_API_KEY` the PRO TAXII
 collector is idle; without `VULNCHECK_API_KEY` the VulnCheck collector is idle; without
 `ABUSECH_AUTH_KEY` the MalwareBazaar collector is idle; without `OTX_API_KEY` the AlienVault
 OTX collector is idle; without the optional `VULDB_RSS_ENABLED` switch the VulDB collector is idle. None is attempted or counted in the report denominator. Historical rows and weights are kept.
@@ -218,11 +218,37 @@ publication rhythm; they are lookup tables, and they carry their own terms.
 | **CISA KEV** | exploited-in-the-wild flag, remediation deadline | US Government work, public domain |
 | **NVD** | CVSS, product, vendor | US Government work, public domain |
 | **GitHub Advisory Database** | advisories for open-source components | CC BY 4.0 |
+| **Patchstack** (CNA records) | WordPress plugin/theme advisories, read through GitHub Advisory and attributed by CVE assigner | [Patchstack site terms](https://patchstack.com/terms-of-service/); API access is paid, no key used here |
 | **CVE List V5** (`cvelistV5`) | CVE records the day they are published, with their `affected` products | [CVE Program Terms of Use](https://www.cve.org/Legal/TermsOfUse) |
 | **EPSS** (FIRST) | exploitation probability | to confirm before redistribution |
 | **EUVD** (ENISA) | European vulnerability database | to confirm before redistribution |
 | **VulnCheck KEV** | exploited-in-the-wild, earlier and broader than CISA KEV | free, attribution to VulnCheck required |
 | **Vulnerability-Lookup sightings** (CIRCL) | exploitation and public PoC evidence per CVE, with source and date | public API, no key |
+
+### Patchstack (CNA), 2 January 2027
+
+The database at `https://patchstack.com/database` has no free machine-readable access, measured
+that day: `GET /database/api/v2/latest` answers `401 {"message":"Unauthorized"}` without a
+`PSKey` header, `/database/` is rendered by JavaScript with no advisory link in the HTML,
+`/database/feed/` and `/database/rss/` return an HTML page rather than a feed, and
+`robots.txt` disallows `/api/`. The Threat Intelligence API is quoted on request; the App API
+belongs to the Professional/Enterprise plans and drives their app, not the database.
+
+Patchstack is nevertheless a CNA, so its advisories carry a CVE, are republished by the GitHub
+Advisory Database, and cite `patchstack.com/database` in their references. The collector
+therefore reads **the same Advisory pages** (memoised in `_GHSA_MEMO`, so it costs no extra
+request and no extra quota — verified: the second source adds zero HTTP calls) and keeps only
+advisories whose references cite Patchstack **and** whose CVE record confirms
+`assignerShortName == "Patchstack"` through the CVE Services API. A failed confirmation leaves
+the advisory to GitHub Advisory, which delivers it under the same link: nothing is lost, only
+the attribution waits for the next pass. Verifications are capped at `PATCHSTACK_CNA_MAX`
+(20 per pass) and remembered in `patchstack_cache.json`, saved with the run state.
+
+The source runs **before** GitHub Advisory in `COLLECTEURS`: on an identical link
+`group_articles` keeps the first arrival, so the Patchstack advisory becomes the representative
+and its GitHub copy stands as corroboration. Weight 3, like GitHub Advisory. Measured on
+2 January 2027: 242 advisories read over three days, one Patchstack-attributed
+(CVE-2026-109880, Elementor CSRF, score 10).
 
 **[VulnCheck KEV](https://www.vulncheck.com/kev) <!-- statut: accepte -->** is the seventh: a
 Community catalogue of exploited vulnerabilities, broader than CISA's (6 353 entries on

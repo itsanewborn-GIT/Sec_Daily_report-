@@ -73,7 +73,7 @@ separate surplus/pending counters, and an explicit final
 
 This is not a global feed reader with a European filter bolted on: the orientation is in the design.
 
-- **European focus is the section that matters.** Every item mentioning a country of the footprint is regrouped there, so a German advisory about a French subsidiary does not disappear among two hundred headlines. The footprint **ships with 29 entries**, EU included, and lives in `config.json`: change the file and the section follows. The **212 sources** (193 feeds and 19 API collectors) stay in the code: they are URLs and categories, not a perimeter.
+- **European focus is the section that matters.** Every item mentioning a country of the footprint is regrouped there, so a German advisory about a French subsidiary does not disappear among two hundred headlines. The footprint **ships with 29 entries**, EU included, and lives in `config.json`: change the file and the section follows. The **213 sources** (193 feeds and 20 API collectors) stay in the code: they are URLs and categories, not a perimeter.
 - **The national CERTs of the footprint are queried directly** (CERT-FR and ANSSI, CERT-EU, BSI, NCSC-NL, CERT-SE, CCB, CIRCL, CSIRT Italia, INCIBE, NCSC UK, NSM and the others) and the report always closes with their index, even on a quiet day. That is the part that tells you where to look next.
 - **ENISA's EUVD** collector runs alongside CISA's KEV, so the European vulnerability database is covered, not only the American one.
 - **French-language sources are read in French**, never machine-translated (Next, 01net, Zataz, Korben, Clubic, IT-Connect, FrenchBreaches, Le Monde Informatique) because a French breach rarely reaches the English press.

@@ -1842,6 +1842,24 @@ VULDB_MAX_ITEMS = 100
 VULDB_MAX_RESPONSE = 524_288
 VULDB_RSS_ENABLED = _env_bool("VULDB_RSS_ENABLED", False)
 VULDB_STACK_ONLY = _env_bool("VULDB_STACK_ONLY", True)
+# Patchstack : la base https://patchstack.com/database n'offre ni flux ni API gratuite
+# (mesure du 2 janvier 2027 : `/database/api/v2/latest` -> 401 sans PSKey, `/database/` rendu
+# par JavaScript, `/feed/` et `/rss/` sans flux, robots.txt interdit `/api/`). Mais Patchstack
+# est une CNA : ses avis portent une CVE, sont repris par GitHub Advisory et citent
+# patchstack.com/database dans leurs references. Le collecteur repart donc des pages de l'API
+# Advisory — memoisees par `_github_advisories`, donc aucun appel en plus ni quota consomme —
+# et ne garde que les avis dont le CNA est confirme Patchstack par l'API CVE.
+SOURCE_PATCHSTACK = "Patchstack (CNA)"
+PATCHSTACK_LINK = "https://patchstack.com/database/"
+PATCHSTACK_MOTIF = "patchstack.com/database"
+PATCHSTACK_CNA_API = "https://cveawg.mitre.org/api/cve/"
+PATCHSTACK_CACHE_FILE = "patchstack_cache.json"
+PATCHSTACK_CACHE_VERSION = 1
+PATCHSTACK_CACHE_MAX = 4000
+#: Plafond de verifications CNA par passage. Au-dela, l'avis reste a GitHub Advisory : le
+#: catalogue ne perd rien, seule l'attribution est differee au passage suivant.
+PATCHSTACK_CNA_MAX = _env_int("PATCHSTACK_CNA_MAX", 20, 0)
+MAX_PATCHSTACK_ADVISORIES = 20
 # FortiGuard IPS : le flux ne dit pas des vulnerabilites mais des signatures. Chaque entree
 # est un lot (« Newly Added (3) Fortinet.Fortianalyzer.CVE-2026-147577.Authentication.Bypass
 # (Critical) vite.CVE-2026-140097.Remote.Code.Execution (Critical) »). Mesure du 2 janvier
@@ -1944,7 +1962,7 @@ GITHUB_TOKEN = _env_str("GITHUB_TOKEN", "", "GH_TOKEN")
 # Red Hat y manquait : `collect_redhat` tournait a chaque passage, mais le total affiche
 # (122 + 7) ignorait cette huitieme source. Le test de completude le verifie desormais.
 EXTRA_SOURCE_NAMES = (
-    SOURCE_KEV, SOURCE_GITHUB, SOURCE_RANSOMWARE_API, SOURCE_RANSOMWARE_TAXII,
+    SOURCE_KEV, SOURCE_PATCHSTACK, SOURCE_GITHUB, SOURCE_RANSOMWARE_API, SOURCE_RANSOMWARE_TAXII,
     SOURCE_RANSOMLOOK, SOURCE_RANSOMFEED, SOURCE_HIBP, SOURCE_MALWAREBAZAAR, SOURCE_OTX,
     SOURCE_EUVD, SOURCE_VULDB, SOURCE_REDHAT, SOURCE_NVD,
     SOURCE_METASPLOIT,
@@ -2358,6 +2376,7 @@ def _site_root(url: str) -> str:
 SOURCE_LINKS: dict[str, str] = {s["name"]: _site_root(s["url"]) for s in RSS_SOURCES}
 SOURCE_LINKS[SOURCE_KEV] = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
 SOURCE_LINKS[SOURCE_GITHUB] = "https://github.com/advisories"
+SOURCE_LINKS[SOURCE_PATCHSTACK] = PATCHSTACK_LINK
 SOURCE_LINKS[SOURCE_RANSOMWARE_API] = "https://www.ransomware.live/"
 SOURCE_LINKS[SOURCE_RANSOMWARE_TAXII] = "https://www.ransomware.live/"
 SOURCE_LINKS[SOURCE_RANSOMLOOK] = "https://www.ransomlook.io/"
@@ -2414,7 +2433,7 @@ SOURCE_WEIGHTS = {
     "RansomLook": 2,
     "CyberScoop (Ransomware)": 2, "FrenchBreaches": 2,
     "Databreaches.net": 2, "CNIL": 1, "Dark Web Informer": 2,
-    "GitHub Advisory": 3, "CISA KEV": 3,
+    "GitHub Advisory": 3, "Patchstack (CNA)": 3, "CISA KEV": 3,
     "BleepingComputer": 1, "The Hacker News": 1, "Krebs on Security": 2,
     "Cybersecurity Dive": 2,
     "The Record": 2, "SecurityWeek": 1, "Dark Reading": 2, "Help Net Security": 1,
@@ -7377,14 +7396,27 @@ def enrich_with_mirage(groups: dict[str, list[Article]],
     return enrichis
 
 
+#: Pages de l'API Advisory deja lues dans ce passage. Deux sources differentes
+#: (GitHub Advisory et la CNA Patchstack) lisent exactement les memes pages : sans ce cache,
+#: la seconde doublerait les appels et le quota horaire de l'API. Les listes ne sont lues,
+#: jamais modifiees, par les collecteurs.
+_GHSA_MEMO: dict[tuple, list] = {}
+
+
 def _github_advisories(session: requests.Session, url: str, parametres: dict,
                        entetes: dict) -> list:
     """Une page de l'API Advisory ; leve si le format n'est pas celui attendu."""
+    # Le jeton fait partie de la cle : passer de l'acces anonyme a l'acces authentifie change
+    # les en-tetes envoyes, donc ce qui est en cache ne vaut plus pour l'appel suivant.
+    cle = (bool(GITHUB_TOKEN), url, tuple(sorted(parametres.items())))
+    if cle in _GHSA_MEMO:
+        return _GHSA_MEMO[cle]
     r = session.get(url, params=parametres, timeout=TIMEOUT, headers=entetes, stream=True)
     _verifier(r)
     data = _json_borne(r)
     if not isinstance(data, list):
         raise ValueError("unexpected format")
+    _GHSA_MEMO[cle] = data
     return data
 
 
@@ -7533,6 +7565,198 @@ def collect_github_advisories(session: requests.Session, since: datetime):
         # Une page perdue est une couverture partielle : le bandeau doit le dire, pas un log INFO.
         log.warning("GitHub Advisory: %d page(s) en echec", len(erreurs))
         return gardees, f"GitHub Advisory: {len(erreurs)} page(s) en echec"
+    return gardees, None
+
+
+def _cites_patchstack(avis: dict) -> bool:
+    """L'avis renvoie a la base Patchstack : signature d'un avis ecrit par cette CNA.
+
+    L'API Advisory rend `references` en liste d'URL nues ; les charges deplacees (et la
+    version GraphQL) y mettent des objets `{"url": …}`. Les deux formes sont lues : s'en
+    tenir aux objets rendait le filtre muet sur l'API reelle, constate le 2 janvier 2027.
+    """
+    for reference in avis.get("references") or []:
+        url = reference.get("url") if isinstance(reference, dict) else reference
+        if PATCHSTACK_MOTIF in str(url or "").lower():
+            return True
+    return False
+
+
+def _charger_cna_patchstack() -> dict[str, bool]:
+    """CVE dont le CNA a deja ete verifie ; un cache corrompu repart vide."""
+    try:
+        brut = json.loads(Path(PATCHSTACK_CACHE_FILE).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as exc:
+        log.warning("%s: cache CNA illisible (%s), nouveau depart",
+                    SOURCE_PATCHSTACK, type(exc).__name__)
+        return {}
+    if not isinstance(brut, dict) or brut.get("version") != PATCHSTACK_CACHE_VERSION:
+        return {}
+    entrees = brut.get("cna")
+    if not isinstance(entrees, dict):
+        return {}
+    return {str(cle).upper(): valeur
+            for cle, valeur in list(entrees.items())[:PATCHSTACK_CACHE_MAX * 2]
+            if isinstance(valeur, bool)}
+
+
+def _enregistrer_cna_patchstack(cache: dict[str, bool]) -> None:
+    """Garde les PATCHSTACK_CACHE_MAX dernieres verifications, les plus recentes d'abord."""
+    if len(cache) > PATCHSTACK_CACHE_MAX:
+        for cle in list(cache)[:len(cache) - PATCHSTACK_CACHE_MAX]:
+            del cache[cle]
+    if not _write_json_atomic(PATCHSTACK_CACHE_FILE,
+                              {"version": PATCHSTACK_CACHE_VERSION, "cna": cache}):
+        log.warning("%s: cache CNA non ecrit", SOURCE_PATCHSTACK)
+
+
+def _cna_est_patchstack(session: requests.Session, cve: str, cache: dict[str, bool]) -> bool:
+    """Vrai si l'API CVE attribue la CVE a Patchstack.
+
+    Une panne repond « non » : l'avis reste alors a GitHub Advisory, qui le livre avec le
+    meme lien. Aucune donnee n'est perdue, seule l'attribution attend le passage suivant.
+    """
+    if cve in cache:
+        return cache[cve]
+    try:
+        reponse = _get_publique(session, PATCHSTACK_CNA_API + cve,
+                                https_seulement=True, timeout=15)
+        try:
+            if reponse.status_code != 200:
+                raise ValueError(f"CVE API HTTP {reponse.status_code}")
+            fiche = _json_borne(reponse)
+        finally:
+            reponse.close()
+    except Exception as exc:  # noqa: BLE001 - verification optionnelle, jamais bloquante
+        log.info("%s: CNA de %s non verifie (%s), avis laisse a GitHub Advisory",
+                 SOURCE_PATCHSTACK, cve, _raison_courte(exc))
+        return False
+    meta = fiche.get("cveMetadata") if isinstance(fiche, dict) else None
+    nom = str((meta or {}).get("assignerShortName") or "").strip()
+    est_patchstack = nom.lower() == "patchstack"
+    cache[cve] = est_patchstack
+    return est_patchstack
+
+
+def _article_patchstack(avis: dict, since: datetime) -> Article | None:
+    """Traduit un avis de la CNA Patchstack en Article, ou None s'il est hors fenetre."""
+    try:
+        date = datetime.fromisoformat(str(avis.get("published_at", "")).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    if date < since:
+        return None
+    link = avis.get("html_url") or ""
+    if not link.startswith("https://"):
+        return None
+    cve = avis.get("cve_id") or ""
+    ghsa = avis.get("ghsa_id") or ""
+    summary = avis.get("summary") or "Patchstack advisory"
+    title = f"{cve or ghsa or 'CVE'}: {summary}"[:300]
+    cvss = _valeur_cvss(avis.get("cvss"))
+    severity = (avis.get("severity") or "").lower()
+    gravite_externe = 0
+    score = 4
+    if severity == "critical":
+        score += 5
+        gravite_externe = 5
+    elif severity == "high":
+        score += 3
+        gravite_externe = 3
+    elif severity == "moderate":
+        score += 1
+        gravite_externe = 1
+    if isinstance(cvss, (int, float)) and cvss >= 9:
+        score += 2
+    score += SOURCE_WEIGHTS.get(SOURCE_PATCHSTACK, 0)
+    cves = extract_cves(summary)
+    if cve:
+        cves.add(str(cve).upper())
+    text = f"{title} {summary}"
+    description = avis.get("description")
+    resume_source = (description if isinstance(description, str) and description.strip()
+                     else str(summary))
+    return Article(
+        source=SOURCE_PATCHSTACK,
+        title=title,
+        link=link,
+        date=date,
+        category=ALERTS,
+        detail=" ".join(resume_source.split())[:1600],
+        tags=analyse_badges(text, detect_countries(text)),
+        score=score,
+        severity=severity_badge(score),
+        countries=detect_countries(text),
+        stack=detect_stack(text),
+        cves=tuple(sorted(cves)),
+        ttps=detect_ttps(text),
+        actors=detect_actors(text),
+        cvss=cvss,
+        signaux_texte=signaux_du_texte(text),
+        gravite_externe=gravite_externe,
+        contexte_score=4,
+    )
+
+
+def collect_patchstack_cna(session: requests.Session, since: datetime):
+    """Avis ecrits par la CNA Patchstack, sans cle d'API.
+
+    Patchstack n'offre ni flux ni API gratuite, mais ses avis sont des CVE reprises par
+    GitHub Advisory et citant patchstack.com/database. On relit donc les pages Advisory
+    (memoisees : aucun appel ni quota en plus) et on confirme le CNA aupres de l'API CVE.
+    """
+    url = "https://api.github.com/advisories"
+    entetes = {"Accept": "application/vnd.github+json"}
+    if GITHUB_TOKEN:
+        entetes["Authorization"] = f"Bearer {GITHUB_TOKEN}"
+    cache = _charger_cna_patchstack()
+    pages_max = GITHUB_PAGES_PER_DAY if GITHUB_TOKEN else 1
+    data: list = []
+    erreurs: list[str] = []
+    for jour in _github_jours(since):
+        for page in range(1, pages_max + 1):
+            try:
+                lot = _github_advisories(
+                    session, url, {"per_page": 100, "page": page, "published": jour}, entetes)
+            except (requests.RequestException, ValueError) as exc:
+                erreurs.append(f"{jour} page {page} : {_raison_courte(exc)}")
+                break               # les pages suivantes sont derriere celle-ci
+            if not lot:
+                break
+            data.extend(lot)
+            if len(lot) < 100 or len(data) >= MAX_GITHUB_COLLECT:
+                break
+        if len(data) >= MAX_GITHUB_COLLECT:
+            break
+    articles: list[Article] = []
+    vus: set[str] = set()
+    confirmations = 0
+    for avis in data:
+        if not isinstance(avis, dict) or not _cites_patchstack(avis):
+            continue
+        cve = str(avis.get("cve_id") or "").upper()
+        if not cve:
+            continue                # sans CVE, le CNA ne peut pas etre confirme
+        if cve not in cache:
+            if confirmations >= PATCHSTACK_CNA_MAX:
+                continue            # attribution differee au passage suivant
+            confirmations += 1
+        if not _cna_est_patchstack(session, cve, cache):
+            continue
+        article = _article_patchstack(avis, since)
+        if article is None or article.link in vus:
+            continue
+        vus.add(article.link)
+        articles.append(article)
+    _enregistrer_cna_patchstack(cache)
+    articles.sort(key=lambda a: (a.severity == "🔴", a.score, a.date), reverse=True)
+    log.info("%s: %d new", SOURCE_PATCHSTACK, len(articles))
+    gardees = _plafonner(articles, MAX_PATCHSTACK_ADVISORIES, SOURCE_PATCHSTACK)
+    if erreurs and not gardees:
+        log.warning("%s: %s", SOURCE_PATCHSTACK, erreurs[0])
+        return gardees, f"{SOURCE_PATCHSTACK}: {erreurs[0]}"
     return gardees, None
 
 
@@ -10438,6 +10662,9 @@ def _appel_collect_vuldb_critical(session, since, seen):
 
 COLLECTEURS = (
     (SOURCE_KEV, lambda session, since, seen: collect_cisa_kev(session, seen)),
+    # Avant GitHub Advisory : a lien identique, `group_articles` garde le premier arrive.
+    # L'avis Patchstack devient donc le representant, et sa copie GHSA le confirme.
+    (SOURCE_PATCHSTACK, lambda session, since, seen: collect_patchstack_cna(session, since)),
     (SOURCE_GITHUB, lambda session, since, seen: collect_github_advisories(session, since)),
     (SOURCE_RANSOMWARE_API,
      lambda session, since, seen: collect_ransomware_victims(session, since)),
@@ -10467,6 +10694,9 @@ def collecter_apis(session: requests.Session, since: datetime,
     Frontiere de fiabilite unique : chaque collecteur est appele sous le meme `except`, et le
     nom qui part au journal et dans le bandeau est celui de la table.
     """
+    # Chaque passage repart de pages fraiches : le cache ne sert qu'a eviter le doublon
+    # entre deux sources qui lisent les memes pages (GitHub Advisory et la CNA Patchstack).
+    _GHSA_MEMO.clear()
     resultats: list[tuple[list[Article], str | None]] = []
     a_tenter: list[tuple[str, object]] = []
     for nom, fonction in COLLECTEURS:

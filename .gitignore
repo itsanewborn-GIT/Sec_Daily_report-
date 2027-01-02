@@ -9,6 +9,8 @@ alertes_envoyees.json
 alertes_en_attente.json
 alertes_publiees.json
 metasploit_cache.json
+# CNA deja verifies pour l'attribution Patchstack (branche « data », comme les autres).
+patchstack_cache.json
 # Marqueur de secours de la garde anti-doublon, ecrit quand la base est indisponible.
 derniere_veille.json
 # Partage du jour, ecrit a la racine par un run complet et lu par SecDailyBrief-social.

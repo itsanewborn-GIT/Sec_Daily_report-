@@ -390,8 +390,8 @@ def test_le_denominateur_par_defaut_est_celui_des_sources_tentees(monkeypatch):
 
     total = veille._sources_tentees_prevues()
 
-    assert total == 205
-    assert veille.compute_totals({})["total_sources"] == 205
+    assert total == 206
+    assert veille.compute_totals({})["total_sources"] == 206
     assert veille.degradation_reason(["boom"] * total) == "No reachable source"
 
 
