@@ -54,6 +54,14 @@ jobs:
           RECIPIENT_EMAIL: ${{ secrets.RECIPIENT_EMAIL }}
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
           RANSOMWARE_API_KEY: ${{ secrets.RANSOMWARE_API_KEY }}
+          # Collecteurs optionnels : mêmes variables que celles que l'application transmet en
+          # local. Sans valeur, le collecteur reste silencieux et le rapport le compte
+          # « not configured » — ce n'est pas une erreur, mais ce n'est pas la parité non plus.
+          VULNCHECK_API_KEY: ${{ secrets.VULNCHECK_API_KEY }}
+          ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
+          OTX_API_KEY: ${{ secrets.OTX_API_KEY }}
+          VULDB_RSS_ENABLED: ${{ vars.VULDB_RSS_ENABLED || '0' }}
+          VULDB_STACK_ONLY: ${{ vars.VULDB_STACK_ONLY || '1' }}
           # 5 000 requetes/heure pour l'API Advisory au lieu de 60, partagees entre runners.
           GITHUB_TOKEN: ${{ github.token }}
           TZ: Europe/Brussels
