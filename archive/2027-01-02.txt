@@ -1,0 +1,56 @@
+1 item(s) over 27 h · 1/14 sources active · 1 CVE · critical: 0 · important: 0 · CVE ransomware: 0 · cyberattacks recorded: 0 · IBM countries flagged: 0/29
+Sources in error: Red Hat (CVE): AttributeError
+Source health: 14 attempted · 13 ok · 1 error(s) · 5 not configured (AlienVault OTX, MalwareBazaar, Ransomware.live (PRO TAXII), VulDB (CC BY-NC-SA 4.0), VulnCheck KEV) · 2 disabled (CERT Santé (FR), NÚKIB – Portail (Tchéquie))
+
+##### ALERTS & VULNERABILITIES #####
+
+== CISA KEV (1) ==
+- 🆕 CVE-2024-1234 : test KEV
+  https://example.com/CISA KEV/1
+
+##### YOUR STACK (BOX · SLACK · TEAMS · OUTLOOK · MICROSOFT 365 · QRADAR · AVIGILON) #####
+No security item about your stack in this window.
+
+##### EUROPEAN FOCUS (IBM FOOTPRINT) #####
+No item mentioned an IBM country in this window.
+
+##### NATIONAL CERT & TRUSTED SOURCES #####
+🇪🇺 European Union — CERT-EU (https://cert.europa.eu/) · ENISA (https://www.enisa.europa.eu/) · NIS2 (https://digital-strategy.ec.europa.eu/en/policies/nis2-directive)
+🇦🇹 Austria — CERT.at (https://www.cert.at/) · Onlinesicherheit (https://www.onlinesicherheit.gv.at/)
+🇧🇪 Belgium — CCB (https://ccb.belgium.be/) · Safeonweb (https://safeonweb.be/)
+🇧🇬 Bulgaria — GovCERT Bulgaria (https://www.govcert.bg/)
+🇭🇷 Croatia — CERT.hr (https://www.cert.hr/) · ZSIS (https://www.zsis.hr/)
+🇨🇿 Czechia — GovCERT.CZ (https://www.govcert.cz/) · NÚKIB (https://www.nukib.cz/)
+🇩🇰 Denmark — CFCS (https://www.cfcs.dk/) · Sikkerdigital (https://www.sikkerdigital.dk/)
+🇪🇪 Estonia — CERT-EE (https://www.cert.ee/) · RIA (https://www.ria.ee/)
+🇫🇮 Finland — NCSC-FI (https://www.kyberturvallisuuskeskus.fi/en) · Traficom (https://www.traficom.fi/en)
+🇫🇷 France — CERT-FR (https://www.cert.ssi.gouv.fr/) · ANSSI (https://cyber.gouv.fr/)
+🇩🇪 Germany — BSI (https://www.bsi.bund.de/) · CERT-Bund (https://wid.cert-bund.de/) · Heise Security (https://www.heise.de/security/)
+🇬🇷 Greece — GR-CERT (NIS) (https://www.nis.gr/el/national-cert/)
+🇭🇺 Hungary — NKI / SZTFH (https://sztfh.hu/)
+🇮🇪 Ireland — NCSC Ireland (https://www.ncsc.gov.ie/)
+🇮🇹 Italy — CSIRT Italia (https://www.csirt.gov.it/) · Cybersecurity360 (https://www.cybersecurity360.it/)
+🇱🇻 Latvia — CERT.LV (https://cert.lv/)
+🇱🇹 Lithuania — NKSC (https://www.nksc.lt/)
+🇱🇺 Luxembourg — CIRCL (https://www.circl.lu/) · NC3 (https://www.nc3.lu/)
+🇳🇱 Netherlands — NCSC-NL (https://www.ncsc.nl/) · Security.nl (https://www.security.nl/)
+🇳🇴 Norway — NSM (https://nsm.no/)
+🇵🇱 Poland — CERT Polska (https://cert.pl/) · Niebezpiecznik (https://niebezpiecznik.pl/)
+🇵🇹 Portugal — CNCS (https://www.cncs.gov.pt/)
+🇷🇴 Romania — DNSC (https://dnsc.ro/)
+🇸🇰 Slovakia — SK-CERT (https://www.sk-cert.sk/)
+🇸🇮 Slovenia — SI-CERT (https://www.cert.si/)
+🇪🇸 Spain — INCIBE-CERT (https://www.incibe.es/) · CCN-CERT (https://www.ccn-cert.cni.es/)
+🇸🇪 Sweden — CERT-SE (https://www.cert.se/)
+🇨🇭 Switzerland — NCSC Switzerland (https://www.ncsc.admin.ch/) · SWITCH (https://www.switch.ch/)
+🇬🇧 United Kingdom — NCSC UK (https://www.ncsc.gov.uk/) · The Register (https://www.theregister.com/security/)
+
+----------------------------------------------------------
+Generated automatically by SecDailyBrief
+
+
+Partager sur
+X : https://x.com/intent/tweet?text=%F0%9F%9A%A8%20New%20%23Cybersecurity%20alerts%0ADetails%3A%20https%3A%2F%2Fitsanewborn-git.github.io%2FSecDailyBrief%2Fsocial%2F2027-01-02.html
+Bluesky : https://bsky.app/intent/compose?text=%F0%9F%9A%A8%20New%20%23Cybersecurity%20alerts%0ADetails%3A%20https%3A%2F%2Fitsanewborn-git.github.io%2FSecDailyBrief%2Fsocial%2F2027-01-02.html
+Telegram : https://t.me/share/url?url=https%3A%2F%2Fitsanewborn-git.github.io%2FSecDailyBrief%2Fsocial%2F2027-01-02.html&text=%F0%9F%9A%A8%20New%20%23Cybersecurity%20alerts
+Discord : https://discord.com/app

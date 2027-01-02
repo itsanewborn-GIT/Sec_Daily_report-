@@ -1035,6 +1035,7 @@ def test_chaque_collecteur_api_est_declare_dans_le_total():
         "collect_malwarebazaar": veille.SOURCE_MALWAREBAZAAR,
         "collect_otx_pulses": veille.SOURCE_OTX,
         "collect_vuldb_critical": veille.SOURCE_VULDB,
+        "collect_fortiguard_ips": veille.SOURCE_IPS,
         "collect_redhat": veille.SOURCE_REDHAT,
         "collect_siemens": veille.SOURCE_SIEMENS,
         "collect_vulncheck_kev": veille.SOURCE_VULNCHECK,

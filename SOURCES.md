@@ -27,7 +27,7 @@ the re-enable does not replay a backlog. FrenchBreaches keeps its main official 
 official fallback on the same domain (`https://frenchbreaches.com/blog/feed.xml`), because
 Cloudflare still challenged that other site intermittently on 21–22 December.
 
-The catalogue holds **208 sources** (190 RSS feeds and 18 API collectors). A fully configured
+The catalogue holds **212 sources** (193 RSS feeds and 19 API collectors). A fully configured
 run attempts **206** of them (189 RSS feeds and 17 API collectors); with the optional VulDB
 RSS monitor left off it is 205. Without `RANSOMWARE_API_KEY` the PRO TAXII
 collector is idle; without `VULNCHECK_API_KEY` the VulnCheck collector is idle; without

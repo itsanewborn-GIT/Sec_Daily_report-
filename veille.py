@@ -1825,6 +1825,27 @@ VULDB_MAX_ITEMS = 100
 VULDB_MAX_RESPONSE = 524_288
 VULDB_RSS_ENABLED = _env_bool("VULDB_RSS_ENABLED", False)
 VULDB_STACK_ONLY = _env_bool("VULDB_STACK_ONLY", True)
+# FortiGuard IPS : le flux ne dit pas des vulnerabilites mais des signatures. Chaque entree
+# est un lot (« Newly Added (3) Fortinet.Fortianalyzer.CVE-2026-147577.Authentication.Bypass
+# (Critical) vite.CVE-2026-140097.Remote.Code.Execution (Critical) »). Mesure du 2 janvier
+# 2027 : 10 entrees, 54 597 octets, 137 mentions de CVE. Le collecteur ne garde que les
+# signatures *ajoutees* (jamais les modifiees), critiques, et les CVE de 2020 ou apres : la
+# longue traine descend jusqu'a 2008 et ne dit rien de l'actualite.
+SOURCE_IPS = "FortiGuard IPS (signatures)"
+IPS_RSS_URL = "https://filestore.fortinet.com/fortiguard/rss/ipsdatabase.xml"
+IPS_MAX_RESPONSE = 524_288
+IPS_ANNEE_MIN = 2020
+IPS_MAX_ARTICLES = 15
+_RE_IPS_SIGNATURE = re.compile(
+    r"(?P<prefixe>[A-Za-z0-9][A-Za-z0-9_.\-]*?)\."
+    r"(?P<cve>CVE-(?P<annee>\d{4})-\d{4,})\."
+    r"(?P<type>[A-Za-z0-9_.\-]+)")
+_RE_IPS_GRAVITE = re.compile(r"^\((Critical|High|Medium|Low)\)$")
+#: Flux a servir en premier quand plusieurs sources couvrent la meme chose : Outbreak Alert
+#: est la seule source Fortinet qui dise l'exploitation active, et elle recoupe souvent un
+#: avis PSIRT ou une signature IPS. Demande de l'utilisateur, 2 janvier 2027.
+SOURCE_FORTIGUARD_OUTBREAK = "FortiGuard Outbreak Alert"
+SOURCES_EN_TETE = frozenset({SOURCE_FORTIGUARD_OUTBREAK})
 #: Budget global du rapport quotidien RansomLook (64 jours). Mesure publique du 20 decembre
 #: 2026 : 3 413 posts, 371 997 octets recus en 9,66 s. 100 000 posts couvrent environ 29 fois
 #: ce volume, et 180 s environ 18 fois cette duree : une source hostile ne peut plus faire
@@ -1910,7 +1931,7 @@ EXTRA_SOURCE_NAMES = (
     SOURCE_RANSOMLOOK, SOURCE_RANSOMFEED, SOURCE_HIBP, SOURCE_MALWAREBAZAAR, SOURCE_OTX,
     SOURCE_EUVD, SOURCE_VULDB, SOURCE_REDHAT, SOURCE_NVD,
     SOURCE_METASPLOIT,
-    SOURCE_GCP, SOURCE_SIEMENS, SOURCE_VULNCHECK, SOURCE_EDGAR,
+    SOURCE_GCP, SOURCE_SIEMENS, SOURCE_VULNCHECK, SOURCE_EDGAR, SOURCE_IPS,
 )
 EXTRA_SOURCES = len(EXTRA_SOURCE_NAMES)
 REGISTRES_EXPLOITATION = frozenset({SOURCE_KEV, SOURCE_VULNCHECK, SOURCE_EUVD})
@@ -1935,7 +1956,9 @@ FAMILLES_SOURCES = {
         "Help Net Security", "Help Net Security (Ransomware)")},
     **{nom: "Kaspersky" for nom in ("Kaspersky ICS CERT", "Securelist (Kaspersky)")},
     **{nom: "Fortinet" for nom in ("FortiGuard PSIRT", "FortiGuard Outbreak Alert",
+                                   "FortiGuard Threat Signal", "Fortinet Firmware Updates",
                                    "Fortinet Threat Research")},
+    SOURCE_IPS: "Fortinet",
 }
 # Pistes API non câblées ici car elles ne produisent pas des articles RSS :
 # CIRCL CVE Search (JSON CVE), Feodo Tracker (IP de C2), GitHub Search (PoC).
@@ -2008,13 +2031,13 @@ RSS_SOURCES = [
     {"name": "Full Disclosure", "url": "https://seclists.org/rss/fulldisclosure.rss", "category": ALERTS},
     {"name": "SANS ISC Diary", "url": "https://isc.sans.edu/rssfeed.xml", "category": ALERTS},
     # Vulnérabilités / exploits / avis fournisseurs
-    {"name": "FortiGuard PSIRT", "url": "https://filestore.fortinet.com/fortiguard/rss/ir.xml", "category": ALERTS},
-    # Outbreak Alerts : l'exploitation active vue par FortiGuard Labs, une entree par campagne
-    # (NemesIIS, React2Shell, Microsoft IIS…) et non par signature. Cadence longue : la dizaine
-    # d'entrees du flux couvre environ quatre mois.
-    {"name": "FortiGuard Outbreak Alert",
+    # Outbreak Alerts en tete du bloc : c'est la seule source Fortinet qui dise l'exploitation
+    # active, une entree par campagne (NemesIIS, React2Shell, Microsoft IIS…) et non par
+    # signature. Cadence longue : la vingtaine d'entrees couvre environ quatre mois.
+    {"name": SOURCE_FORTIGUARD_OUTBREAK,
      "url": "https://filestore.fortinet.com/fortiguard/rss/outbreakalert.xml",
      "category": ALERTS, "cadence_jours": 30},
+    {"name": "FortiGuard PSIRT", "url": "https://filestore.fortinet.com/fortiguard/rss/ir.xml", "category": ALERTS},
     {"name": "Microsoft MSRC", "url": "https://api.msrc.microsoft.com/update-guide/rss", "category": ALERTS, "max": 10},
     {"name": "Palo Alto Advisories", "url": "https://security.paloaltonetworks.com/rss.xml", "category": ALERTS},
     {"name": "Cisco PSIRT", "url": "https://sec.cloudapps.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml", "category": ALERTS},
@@ -2205,6 +2228,12 @@ RSS_SOURCES = [
     {"name": "Embrace The Red", "url": "https://embracethered.com/blog/index.xml", "category": INTEL},
     # Cinq sources retenues du depot dnlongen/Infosec-News (11 decembre 2026).
     {"name": "Huntress", "url": "https://www.huntress.com/blog/rss.xml", "category": INTEL},
+    {"name": "FortiGuard Threat Signal",
+     "url": "https://filestore.fortinet.com/fortiguard/rss/threatsignal.xml",
+     "category": INTEL, "cadence_jours": 7},
+    {"name": "Fortinet Firmware Updates",
+     "url": "https://support.fortinet.com/rss/firmware.xml",
+     "category": INTEL, "max": 5, "cadence_jours": 15},
     {"name": "Fortinet Threat Research",
      "url": "https://feeds.fortinet.com/fortinet/blog/threat-research", "category": INTEL},
     {"name": "Didier Stevens", "url": "https://blog.didierstevens.com/feed/", "category": INTEL},
@@ -2320,6 +2349,7 @@ SOURCE_LINKS[SOURCE_THREATCLUSTER] = "https://threatcluster.io/"
 SOURCE_LINKS[SOURCE_MALWAREBAZAAR] = "https://bazaar.abuse.ch/"
 SOURCE_LINKS[SOURCE_OTX] = "https://otx.alienvault.com/"
 SOURCE_LINKS[SOURCE_VULDB] = "https://vuldb.com/"
+SOURCE_LINKS[SOURCE_IPS] = "https://www.fortiguard.com/encyclopedia/ips"
 SOURCE_LINKS[SOURCE_HIBP] = "https://haveibeenpwned.com/"
 SOURCE_LINKS[SOURCE_EUVD] = "https://euvd.enisa.europa.eu/"
 SOURCE_LINKS[SOURCE_REDHAT] = "https://access.redhat.com/security/"
@@ -2351,6 +2381,7 @@ SOURCE_WEIGHTS = {
     "BSI CERT-Bund": 3, "CERT-SE": 3, "CERT.hr": 3, "SI-CERT": 3, "Full Disclosure": 2,
     "Safeonweb (Belgique)": 2, "SANS ISC Diary": 2,
     "FortiGuard PSIRT": 3, "FortiGuard Outbreak Alert": 3,
+    "FortiGuard Threat Signal": 2, "Fortinet Firmware Updates": 1,
     "Microsoft MSRC": 3, "Palo Alto Advisories": 3,
     "Cisco PSIRT": 3, "Ivanti Advisories": 3, "oss-security": 2, "Chrome Releases": 2,
     "GitLab": 3, "Jenkins": 3, "Sploitus": 2,
@@ -2442,6 +2473,11 @@ SOURCE_WEIGHTS[SOURCE_OTX] = 1
 # ne fabrique ni score, ni TTP, ni acteur ; la licence accompagne le nom de la source.
 SOURCE_WEIGHTS[SOURCE_VULDB] = 1
 SOURCES_SANS_ALERTE_SEULE |= {SOURCE_VULDB}
+# Signatures IPS FortiGuard : un lot de signatures n'est pas une divulgation. Poids fixe 2,
+# aucun signal textuel ne fabrique le score, et jamais une alerte a lui seul (essai du
+# 2 janvier 2027 : on mesure d'abord ce qu'il apporte dans le rapport).
+SOURCE_WEIGHTS[SOURCE_IPS] = 2
+SOURCES_SANS_ALERTE_SEULE |= {SOURCE_IPS}
 
 
 def _normaliser_titre(titre: str) -> str:
@@ -5988,6 +6024,102 @@ def _texte_otx(valeur, limite: int, jeton: str) -> str:
     return coupe + "…"
 
 
+def collect_fortiguard_ips(session: requests.Session, since: datetime,
+                          seen: set[str] | None = None
+                          ) -> tuple[list[Article], str | None]:
+    """FortiGuard IPS : les signatures *critiques* ajoutees, ramenees a une CVE par article.
+
+    Le flux ne raconte pas des vulnerabilites mais des mises a jour de signatures : chaque
+    entree est un lot (« Newly Added (3) Fortinet.Fortianalyzer.CVE-2026-147577.Authentication
+    .Bypass (Critical) … »). Seules les signatures ajoutees sont lues (jamais les
+    « Modified »), seulement les critiques, et seulement les CVE de 2020 ou apres — le flux
+    remonte jusqu'a CVE-2007 et cette traine ne dit rien de l'actualite. Mesure du
+    2 janvier 2027 : 10 entrees, 54 597 octets, 137 mentions de CVE.
+
+    Ce que la source dit n'est pas « voici une faille » — NVD, GitHub Advisory et VulnCheck le
+    disent mieux — mais « l'editeur juge cette faille digne d'un blocage ». Poids fixe 2,
+    jamais une alerte seule, et une seule page de flux : aucune pagination.
+    """
+    vus = set() if seen is None else seen
+    try:
+        reponse = fetch_feed(session, IPS_RSS_URL, plafond=IPS_MAX_RESPONSE)
+        flux = feedparser.parse(reponse.donnees)
+    except (requests.RequestException, ValueError, OSError) as exc:
+        log.warning("%s: %s", SOURCE_IPS, _raison_courte(exc))
+        return [], f"{SOURCE_IPS}: {_raison_courte(exc)}"
+    entrees = list(getattr(flux, "entries", []) or [])
+    if not entrees:
+        return [], f"{SOURCE_IPS}: no entry"
+
+    articles: list[Article] = []
+    cves_retenues: set[str] = set()
+    for entree in entrees:
+        horodatage = entree.get("published_parsed") or entree.get("updated_parsed")
+        date_ = None
+        if horodatage:
+            try:
+                date_ = datetime(*horodatage[:6], tzinfo=timezone.utc)
+            except (TypeError, ValueError):
+                date_ = None
+        if date_ is None or date_ < since:
+            continue
+        version = re.sub(r"\s+", " ", str(entree.get("title") or "")).strip()[:24]
+        description = re.sub(r"<[^>]+>", " ", str(entree.get("description") or ""))
+        description = re.sub(r"\s+", " ", html.unescape(description)).strip()
+        # « Modified » ferme la liste des ajouts : une signature modifiee n'est pas une
+        # nouveaute, et le flux melange les deux dans la meme description.
+        ajouts = re.split(r"\bModified\b", description, maxsplit=1)[0]
+        jetons = ajouts.replace("Newly Added", " ").replace(";", " ").split()
+        signatures_critiques = 0
+        for position, jeton in enumerate(jetons):
+            trouve = _RE_IPS_SIGNATURE.match(jeton)
+            if not trouve:
+                continue
+            cve = trouve.group("cve")
+            try:
+                if int(trouve.group("annee")) < IPS_ANNEE_MIN:
+                    continue
+            except ValueError:
+                continue
+            suivant = jetons[position + 1] if position + 1 < len(jetons) else ""
+            gravite = _RE_IPS_GRAVITE.match(suivant)
+            if not gravite or gravite.group(1).lower() != "critical":
+                continue
+            signatures_critiques += 1
+            if cve in cves_retenues:
+                continue
+            lien = f"{IPS_RSS_URL}#{cve}"
+            if lien in vus:
+                continue
+            produit = trouve.group("prefixe").replace("_", " ").replace(".", " ").strip()
+            famille = trouve.group("type").replace(".", " ").strip()
+            detail = (
+                f"FortiGuard a ajoute une signature IPS critique pour {cve}"
+                + (f" ({produit})" if produit else "")
+                + (f", famille de detection {famille}" if famille else "")
+                + (f", dans la mise a jour {version}" if version else "")
+                + ". Ce n'est pas une divulgation : c'est le signe que l'editeur juge la "
+                "faille exploitable. La reference reste NVD et l'avis de l'editeur.")
+            score = SOURCE_WEIGHTS.get(SOURCE_IPS, 2)
+            articles.append(Article(
+                source=SOURCE_IPS,
+                title=(f"{produit}: " if produit else "") + f"{cve} — signature IPS critique",
+                link=lien, date=date_, category=ALERTS, detail=detail[:1200],
+                tags="", score=score, severity=severity_badge(score),
+                volume=signatures_critiques, countries=(), stack=(), cves=(cve,),
+                ttps=(), actors=(), signaux_texte={},
+            ))
+            cves_retenues.add(cve)
+            if len(articles) >= IPS_MAX_ARTICLES:
+                break
+        if len(articles) >= IPS_MAX_ARTICLES:
+            break
+    articles.sort(key=lambda a: (a.date, a.volume), reverse=True)
+    log.info("%s: %d CVE critique(s) couverte(s) par de nouvelles signatures (%d entrees)",
+             SOURCE_IPS, len(articles), len(entrees))
+    return articles, None
+
+
 def collect_otx_pulses(session: requests.Session, since: datetime,
                        seen: set[str] | None = None) -> tuple[list[Article], str | None]:
     """AlienVault OTX : pulses communautaires recents, lecture seule et non verifies.
@@ -9377,6 +9509,7 @@ def group_articles(results) -> tuple[dict[str, list[Article]], list[str]]:
     # d'un même lien : sinon l'API Ransomware.live, collectée en premier, garde le lien et
     # l'alerte cite une source tierce. Le rapport quotidien garde son ordre d'origine.
     ordonnes.sort(key=lambda a: (a.source in SOURCES_SANS_ALERTE_SEULE,
+                                  a.source not in SOURCES_EN_TETE,
                                   ALERT_MODE and not a.incident_officiel))
     groups: dict[str, list[Article]] = {}
     new_links: list[str] = []
@@ -10274,6 +10407,10 @@ def _appel_collect_malwarebazaar(session, since, seen):
     return collect_malwarebazaar(session, since, seen)
 
 
+def _appel_collect_ips(session, since, seen):
+    return collect_fortiguard_ips(session, since, seen)
+
+
 def _appel_collect_otx_pulses(session, since, seen):
     return collect_otx_pulses(session, since, seen)
 
@@ -10300,6 +10437,7 @@ COLLECTEURS = (
     (SOURCE_SIEMENS, lambda session, since, seen: collect_siemens(session, since)),
     (SOURCE_EDGAR, lambda session, since, seen: collect_edgar_item_105(session, since)),
     (SOURCE_NVD, lambda session, since, seen: collect_nvd_vendors(session, since)),
+    (SOURCE_IPS, _appel_collect_ips),
     (SOURCE_METASPLOIT, lambda session, since, seen: collect_metasploit_cves(session)),
     (SOURCE_GCP, lambda session, since, seen: collect_gcp(session, since)),
 )
