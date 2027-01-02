@@ -2607,6 +2607,11 @@ class Article:
     corroboration_independante: int = 0
     score_fantome: int = 0
     detail_score_fantome: dict[str, int] = field(default_factory=dict)
+    #: Scores CVSS par version (« v4.0 », « v3.1 »…). Une fiche peut valoir 6.9 en v4 et 7.3 en
+    #: v3.1 : afficher la seule version la plus recente cacherait le franchissement de seuil.
+    cvss_versions: dict[str, float] = field(default_factory=dict)
+    #: Personnes, comptes ou fiches exposés annoncés par le titre (0 = non annoncé).
+    ampleur: int = 0
 
     def __post_init__(self) -> None:
         # Point unique : tous les collecteurs RSS et API passent par ce constructeur.
@@ -7845,6 +7850,60 @@ def _cve_list_cvss(conteneur: dict) -> float:
     return meilleur
 
 
+#: Noms de metriques CVE 5.x vers l'etiquette lisible affichee dans le rapport.
+_CVE_VERSIONS = {"cvssV4_0": "v4.0", "cvssV3_1": "v3.1", "cvssV3_0": "v3.0", "cvssV2_0": "v2.0"}
+_VERSIONS_ORDRE = ("v4.0", "v3.1", "v3.0", "v2.0")
+
+
+def _cve_list_versions(conteneur: dict) -> dict[str, float]:
+    """Scores CVSS par version declaree dans la fiche (« v4.0 », « v3.1 »…)."""
+    versions: dict[str, float] = {}
+    for metrique in conteneur.get("metrics") or []:
+        if not isinstance(metrique, dict):
+            continue
+        for nom, etiquette in _CVE_VERSIONS.items():
+            valeur = metrique.get(nom)
+            if isinstance(valeur, dict):
+                score = valeur.get("baseScore")
+                if isinstance(score, (int, float)) and not isinstance(score, bool):
+                    versions[etiquette] = max(versions.get(etiquette, 0.0), float(score))
+    return versions
+
+
+#: Valeurs qui remplacent un editeur inconnu dans les fiches CVE : elles n'apprennent rien.
+_CVE_EDITEURS_VIDES = {"n/a", "na", "n.a.", "unknown", "none", "-", "_", "?", "null"}
+
+
+def _cve_list_valeur(brut) -> str:
+    """Un champ de fiche CVE en texte propre : entites HTML decodees, espaces normalises."""
+    return " ".join(html.unescape(str(brut or "")).split())
+
+
+def _cve_list_produit(conteneur: dict) -> str | None:
+    """« editeur produit » du premier composant affecte, ou None.
+
+    Le rapport n'affichait le produit que lorsque le NVD avait deja ingere la CVE : une fiche
+    fraiche (Bouncy Castle, 2 janvier 2027) sortait donc sans produit. L'enregistrement CVE le
+    porte des la publication, gratuitement.
+    """
+    for affecte in conteneur.get("affected") or []:
+        if not isinstance(affecte, dict):
+            continue
+        editeur = _cve_list_valeur(affecte.get("vendor"))
+        produit = _cve_list_valeur(affecte.get("product"))
+        if editeur.casefold() in _CVE_EDITEURS_VIDES:
+            editeur = ""
+        if produit.casefold() in _CVE_EDITEURS_VIDES:
+            produit = ""
+        libelle = f"{editeur} {produit}".strip().lower()
+        if not libelle:
+            continue
+        # Un nom de plugin WordPress peut faire 120 caracteres : au-dela de 80 il pousse la
+        # ligne du rapport hors de l'ecran et n'ajoute rien a l'identification.
+        return libelle if len(libelle) <= 80 else libelle[:79].rstrip(" ,;:-") + "\u2026"
+    return None
+
+
 def _cve_list_texte(conteneur: dict) -> str:
     """Tout ce qui peut signaler le perimetre : titre, descriptions, produits, references."""
     morceaux = [str(conteneur.get("title") or "")]
@@ -7899,6 +7958,7 @@ def _cve_list_article(cve_id: str, fiche: dict) -> Article | None:
         f"{a.get('vendor') or '?'} {a.get('product') or ''}".strip()
         for a in conteneur.get("affected") or [] if isinstance(a, dict))[:300]
     cvss = _cve_list_cvss(conteneur)
+    versions = _cve_list_versions(conteneur)
     if cvss >= 9:
         gravite, gravite_externe = "critical", 5
     elif cvss >= 7:
@@ -7928,6 +7988,8 @@ def _cve_list_article(cve_id: str, fiche: dict) -> Article | None:
         ttps=detect_ttps(texte),
         actors=detect_actors(texte),
         cvss=cvss or None,
+        cvss_versions=versions,
+        product=_cve_list_produit(conteneur),
         signaux_texte=signaux_du_texte(texte),
         gravite_externe=gravite_externe,
         contexte_score=4,
@@ -8297,7 +8359,11 @@ def enrich(session: requests.Session, groups: dict[str, list[Article]],
         c_values = [cvss[c] for c in a.cves if c in cvss]
         a.epss = max(e_values) if e_values else None
         a.cvss = max(c_values) if c_values else None
-        a.product = next((produits[c] for c in a.cves if c in produits), None)
+        produit_nvd = next((produits[c] for c in a.cves if c in produits), None)
+        # Le NVD prime (nommage homogene), mais son silence ne doit pas effacer le produit
+        # lu dans l'enregistrement CVE : c'est le seul dont dispose une fiche fraiche.
+        if produit_nvd:
+            a.product = produit_nvd
         a.score += enrichment_bonus(a.epss, a.cvss)
         if a.source == SOURCE_KEV and KEV_ALWAYS_CRITICAL:
             a.score = max(a.score, CRITICAL_THRESHOLD)
@@ -8461,6 +8527,24 @@ def _badges(a: Article) -> str:
     return " ".join(x for x in (a.severity, a.tags) if x)
 
 
+def _cvss_versions_texte(versions: dict) -> str:
+    """« 6.9 (v4.0) / 7.3 (v3.1/v3.0) / 7.5 (v2.0) » : un score par version, doublons groupes.
+
+    Les fiches VulDB declarent v3.1 et v3.0 avec le meme score : l'ecrire deux fois allonge la
+    ligne sans rien dire, alors que la difference v4/v3.1, elle, peut faire franchir un seuil.
+    """
+    groupes: list[tuple[float, list[str]]] = []
+    for nom in _VERSIONS_ORDRE:
+        if nom not in versions:
+            continue
+        score = float(versions[nom])
+        if groupes and abs(groupes[-1][0] - score) < 0.05:
+            groupes[-1][1].append(nom)
+        else:
+            groupes.append((score, [nom]))
+    return " / ".join(f"{score:.1f} ({'/'.join(noms)})" for score, noms in groupes)
+
+
 def _metrics(a: Article) -> str:
     parts = []
     # Le produit visé d'abord : « apache ofbiz » vaut mieux qu'un simple numéro de CVE.
@@ -8468,8 +8552,15 @@ def _metrics(a: Article) -> str:
         parts.append(a.product)
     if a.epss is not None:
         parts.append("EPSS <1 %" if a.epss < 0.01 else f"EPSS {a.epss * 100:.0f} %")
-    if a.cvss is not None:
+    # Une fiche peut valoir 6,9 en v4 et 7,3 en v3.1 : n'afficher que la version la plus
+    # recente cacherait le franchissement d'un seuil. Les deux (ou plus) sont montrees.
+    versions = getattr(a, "cvss_versions", None) or {}
+    if len(versions) >= 2:
+        parts.append("CVSS " + _cvss_versions_texte(versions))
+    elif a.cvss is not None:
         parts.append(f"CVSS {a.cvss:.1f}")
+    if getattr(a, "ampleur", 0) >= AMPLEUR_MINIMUM:
+        parts.append(f"{_ampleur_lisible(a.ampleur)} exposés")
     # Couverture inhabituelle : plusieurs rédactions en parlent, ce qui explique un score haut
     # même sur une faille ancienne.
     if a.corroborated >= CORROBORATION_MIN:
@@ -10064,6 +10155,91 @@ def _write_text_atomic(chemin: Path, contenu: str) -> None:
 
 
 # --- Programme principal -----------------------------------------------------
+#: En dessous, « 5 000 » est souvent un nombre d'essais ou de clients d'un produit : le seuil
+#: garde la mesure pour les vraies fuites de masse.
+AMPLEUR_MINIMUM = _env_int("AMPLEUR_MINIMUM", 10_000, 0)
+#: Nombre eventuellement suivi d'une echelle (« 3 Million », « 13,3 millions », « 850 k »).
+_RE_NOMBRE = re.compile(
+    r"(?P<nombre>\d[\d\s.,]{0,14})\s*"
+    r"(?P<echelle>milliards?|billions?|millions?|milliers?|thousands?|k)?(?![\w])",
+    re.IGNORECASE)
+#: Un identifiant CVE contient des chiffres qui n'annoncent aucune fuite (« CVE-2026-163969 »
+#: donnait 163 969 personnes exposees des que le titre parlait de « users » un peu plus loin).
+_RE_CVE_ID = re.compile(r"\bCVE-\d{4}-\d{4,}\b", re.IGNORECASE)
+#: Ce qui, juste apres, designe des donnees personnelles exposees.
+_RE_UNITE = re.compile(
+    r"\b(personnes?|people|users?|utilisateurs?|comptes?|accounts?|clients?|customers?|"
+    r"records?|enregistrements?|fiches?|dossiers?|doctors?|docteurs?|m[eé]decins?|patients?|"
+    r"employees?|salari[eé]s?|subscribers?|abonn[eé]s?|emails?|e-mails?|adresses|"
+    r"identifiants|credentials|passwords?|mots de passe)\b",
+    re.IGNORECASE)
+_ECHELLES = {"millier": 1_000, "milliers": 1_000, "thousand": 1_000, "thousands": 1_000,
+             "k": 1_000, "million": 1_000_000, "millions": 1_000_000,
+             "milliard": 1_000_000_000, "milliards": 1_000_000_000,
+             "billion": 1_000_000_000, "billions": 1_000_000_000}
+#: Fenetre de lecture apres le nombre : « 3 Million Customer Records » separe le nombre de son
+#: unite par deux mots. Plus loin, le nombre parle d'autre chose.
+AMPLEUR_FENETRE = 42
+
+
+def _nombre_texte(brut: str) -> float | None:
+    """« 13.3 », « 849,845 », « 1 234 567 », « 3,5 » -> nombre."""
+    texte = brut.strip().replace(" ", "").replace("\u00a0", "").rstrip(".,")
+    if not texte or not re.fullmatch(r"[\d.,]+", texte):
+        return None
+    # 849,845 ou 1.234.567 : separateurs de milliers repetes, jamais des decimales.
+    if re.fullmatch(r"\d{1,3}([.,]\d{3})+", texte):
+        return float(re.sub(r"[.,]", "", texte))
+    if "," in texte and "." in texte:
+        texte = texte.replace(".", "").replace(",", ".")
+    else:
+        texte = texte.replace(",", ".")
+    try:
+        return float(texte)
+    except ValueError:
+        # « 7.4.1 » est une version, pas une quantite : on ne devine pas.
+        return None
+
+
+def extraire_ampleur(titre: str) -> int:
+    """Personnes, comptes ou fiches annonces comme exposes dans un titre (0 si muet).
+
+    « Prada Data Breach Allegedly Exposes Over 3 Million Customer Records » -> 3 000 000 ;
+    « ShopWeDo fuite 3 millions de fiches clients » -> 3 000 000. Sert au classement : une
+    fuite de 13 millions de personnes ne doit pas se ranger derriere une alerte de 5 000
+    comptes simplement parce que le poids de la source est le meme.
+    """
+    texte = _RE_CVE_ID.sub(" ", titre or "")
+    meilleur = 0
+    for trouve in _RE_NOMBRE.finditer(texte):
+        valeur = _nombre_texte(trouve.group("nombre"))
+        if valeur is None or valeur < 1:
+            continue
+        echelle = (trouve.group("echelle") or "").lower()
+        if echelle in _ECHELLES:
+            valeur *= _ECHELLES[echelle]
+        fenetre = texte[trouve.end():trouve.end() + AMPLEUR_FENETRE]
+        if not _RE_UNITE.search(fenetre):
+            # « 3,4 % des clients » ou « 25 vulnérabilités » n'annoncent pas une fuite de masse.
+            continue
+        meilleur = max(meilleur, int(valeur))
+    return meilleur
+
+
+def _ampleur_lisible(nombre: int) -> str:
+    """13 300 000 -> « 13,3 M » ; 3 000 000 -> « 3 M » ; 849 845 -> « 850 k »."""
+    def _coupe(valeur: float) -> str:
+        texte = f"{valeur:.1f}".removesuffix(".0")
+        return texte.replace(".", ",")
+    if nombre >= 1_000_000_000:
+        return f"{_coupe(nombre / 1_000_000_000)} Md"
+    if nombre >= 1_000_000:
+        return f"{_coupe(nombre / 1_000_000)} M"
+    if nombre >= 1_000:
+        return f"{nombre // 1_000} k"
+    return str(nombre)
+
+
 def group_articles(results) -> tuple[dict[str, list[Article]], list[str]]:
     """Déduplique (liens et CVE) et regroupe par source. Retourne (groupes, liens_à_mémoriser).
 
@@ -10127,6 +10303,16 @@ def group_articles(results) -> tuple[dict[str, list[Article]], list[str]]:
         unique.append(a)
     if unique:
         groups[unique[0].source] = unique
+    # Ampleur annoncée par le titre : une fuite de 13 millions de personnes ne doit pas se
+    # ranger derrière une alerte de 5 000 comptes simplement parce que le poids de la source
+    # est le même. Le bonus reste modeste (1 à 3) : il départage, il ne fabrique pas d'alerte.
+    for articles_groupe in groups.values():
+        for a in articles_groupe:
+            a.ampleur = extraire_ampleur(a.title)
+            if a.ampleur < AMPLEUR_MINIMUM:
+                continue
+            a.score += 3 if a.ampleur >= 1_000_000 else (2 if a.ampleur >= 100_000 else 1)
+            a.severity = severity_badge(a.score)
     return groups, new_links
 
 
@@ -10877,8 +11063,10 @@ def _preview_state():
     """
     ancien = os.getcwd()
     with tempfile.TemporaryDirectory(prefix="veille-apercu-") as tmp:
+        # CVE List comprise : sans sa memoire de tete, l'apercu repart en amorcage a chaque
+        # fois et ne montre jamais la rubrique, alors que le rapport du matin la contient.
         for nom in (SEEN_FILE, DB_FILE, KEV_CACHE_FILE, METASPLOIT_CACHE_FILE,
-                    SSVC_CACHE_FILE, ALERT_FILE, VULDB_STATE_FILE):
+                    SSVC_CACHE_FILE, ALERT_FILE, VULDB_STATE_FILE, CVE_LIST_STATE_FILE):
             source = Path(nom)
             if source.exists():
                 shutil.copy2(source, Path(tmp) / source.name)
