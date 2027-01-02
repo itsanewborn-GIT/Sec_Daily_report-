@@ -72,7 +72,9 @@ jobs:
           heure=$(TZ=Europe/Brussels date +%H)
           dernier=$(gh api "repos/$REPO/contents/derniere_veille.json?ref=data" --jq .content 2>/dev/null \
             | tr -d '\n' | base64 -d 2>/dev/null | grep -o '[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}' | head -1 || true)
-          if [ "$((10#$heure))" -ge 6 ] && [ "${dernier:-}" != "$aujourdhui" ]; then
+          # Marqueur illisible ou absent : on ne touche à rien. Déclencher à l'aveugle ferait
+          # tourner le rapport pour rien toutes les dix minutes ; les crons s'en occupent.
+          if [ "$((10#$heure))" -ge 6 ] && [ -n "${dernier:-}" ] && [ "$dernier" != "$aujourdhui" ]; then
             gh workflow run main.yml --repo "$REPO" --ref main && echo "Rapport quotidien déclenché."
           else
             echo "Rapport du jour déjà parti (${dernier:-inconnu})."
