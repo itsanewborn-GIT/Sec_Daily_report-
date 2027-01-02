@@ -122,6 +122,10 @@ jobs:
 
       - name: Page du jour, index et posts
         env:
+          # Le helper de credentials du clone lit cette variable au moment du push : sans
+          # elle dans CET environnement, git repond « Password authentication is not
+          # supported » (mesure au premier passage reel du 1er janvier 2027).
+          PAGES_TOKEN: ${{ secrets.SOCIAL_PAGES_TOKEN }}
           COMMANDE: ${{ steps.choix.outputs.commande }}
           DATE: ${{ github.event.inputs.date }}
           SIMULATION: ${{ steps.choix.outputs.simulation }}
