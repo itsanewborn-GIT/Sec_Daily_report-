@@ -13,6 +13,9 @@ metasploit_cache.json
 derniere_veille.json
 # Partage du jour, ecrit a la racine par un run complet et lu par SecDailyBrief-social.
 partage.json
+# Archive des rapports envoyes : meme regle, elle vit sur la branche « data ».
+# Sans cette ligne, un `git add -A` apres un `_check_veille.py` la ramasse.
+/archive/
 dernier_run.json
 
 # Python
