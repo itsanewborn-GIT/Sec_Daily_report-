@@ -2612,6 +2612,15 @@ class Article:
     cvss_versions: dict[str, float] = field(default_factory=dict)
     #: Personnes, comptes ou fiches exposés annoncés par le titre (0 = non annoncé).
     ampleur: int = 0
+    #: Fuite correspondante dans le registre Have I Been Pwned (nom, comptes, date). Une
+    #: revendication qui s'y trouve est vérifiée sur les données ; une revendication absente
+    #: n'est qu'une annonce. Rien n'est écrit ici sans correspondance.
+    fuite_verifiee: dict = field(default_factory=dict)
+    #: Redactions independantes ayant raconte le meme evenement (voir `regrouper_dossiers`).
+    #: 0 ou 1 = une seule redaction ; 2 et plus = recoupement, ce qui fait un vrai probleme.
+    voix_independantes: int = 0
+    #: Entite du dossier (« prada », « d0wnp0ur »), pour l'affichage et le diagnostic.
+    dossier: str = ""
 
     def __post_init__(self) -> None:
         # Point unique : tous les collecteurs RSS et API passent par ce constructeur.
@@ -5901,6 +5910,226 @@ def collect_hibp(session: requests.Session, since: datetime):
     return articles, None
 
 
+# --- Registre de verification des fuites (Have I Been Pwned) ------------------------------
+# `collect_hibp` ne rapporte que les ajouts de la fenetre. Le catalogue complet, lui, sert de
+# registre : il dit quelles revendications de fuite ont ete verifiees sur des donnees reelles,
+# avec le compte exact, et lesquelles ne sont encore qu'une annonce. Mesure du 2 janvier 2027 :
+# 1 068 entrees, 1,1 Mo, sans cle ; les revendications du jour (Prada, Cizhen, Zid, AnyDesk,
+# Datadog, Zapier) n'y figurent pas encore, les fuites averees y figurent (Vail 8 945 406 le
+# 30 decembre, StanleyBlackAndDecker 4 571 203 le 23, Nestle 1 048 287 le 20).
+HIBP_CATALOGUE_URL = "https://haveibeenpwned.com/api/v3/breaches"
+HIBP_CACHE_FILE = "hibp_cache.json"
+HIBP_CACHE_VERSION = 1
+#: Bornes : 1 068 entrees mesurees, deux fois la marge. Le catalogue grossit de quelques
+#: entrees par semaine, pas de quoi le laisser sans plafond.
+HIBP_CACHE_MAX = _env_int("HIBP_CACHE_MAX", 2200, 200)
+#: Age maximal du catalogue avant relecture. Une verification a J-1 reste juste : une entree
+#: ajoutee apres coup ne rend pas fausse une correspondance deja etablie.
+HIBP_CACHE_HEURES = _env_int("HIBP_CACHE_HEURES", 24, 1)
+#: Longueur minimale d'une cle de correspondance. En dessous, « MR » (57 678 comptes) ou « FF »
+#: se confondraient avec n'importe quel sigle du rapport. Quatre lettres restent admises
+#: (« Vail », 8 945 406 comptes), mais jamais un nombre seul : « 126 » n'est pas une marque.
+HIBP_CLE_MIN = _env_int("HIBP_CLE_MIN", 4, 3)
+#: Points donnes a un article dont la fuite est verifiee sur les donnees. Deux points : la
+#: verification conforte, elle ne classe pas seule.
+HIBP_BONUS = _env_int("HIBP_BONUS", 2, 0)
+
+
+def _hibp_ascii(texte: str) -> str:
+    decompose = unicodedata.normalize("NFKD", str(texte or ""))
+    return "".join(ch for ch in decompose if not unicodedata.combining(ch))
+
+
+def _hibp_cles(texte: str) -> dict[str, bool]:
+    """Clefs d'un titre, et si le texte les ecrit comme un nom propre.
+
+    « Stanley Black & Decker » doit rencontrer la clef `stanleyblackanddecker` du registre, et
+    « stanleyblackanddecker.com » aussi. Le drapeau de nom propre repond a l'autre moitie du
+    probleme : une marque s'ecrit avec une majuscule. Sans lui, `start_tls()` designait la fuite
+    « Start » de 7 455 386 comptes, et tout titre anglais contenant un mot courant devenait une
+    fuite verifiee.
+    """
+    # « Stanley Black & Decker » est enregistre « StanleyBlackAndDecker » : sans cette
+    # equivalence, le nom commercial le plus courant ne rencontrerait jamais sa fiche. Le « & »
+    # reste un jeton a part pour ne pas fausser le drapeau de nom propre : il n'a pas de casse.
+    plat = _hibp_ascii(texte)
+    mots = list(re.finditer(r"[A-Za-z0-9]+|&", plat))
+    cles: dict[str, bool] = {}
+    for i in range(len(mots)):
+        # Cinq mots accolés : « Stanley Black and Decker » en compte cinq une fois
+        # l'esperluette ecrite.
+        for taille in (1, 2, 3, 4, 5):
+            bloc = mots[i:i + taille]
+            if len(bloc) < taille:
+                break
+            cle = "".join("and" if m.group(0) == "&" else m.group(0).lower() for m in bloc)
+            if len(cle) < HIBP_CLE_MIN or cle.isdigit():
+                continue
+            # Une marque porte une majuscule ou un chiffre (« d0wnp0ur ») ; le mot courant qui
+            # suit un point de code, lui, est en minuscules.
+            propre = all(m.group(0) == "&" or m.group(0)[0].isupper()
+                         or any(c.isdigit() for c in m.group(0)) for m in bloc)
+            cles[cle] = cles.get(cle, False) or propre
+    return cles
+
+
+def _hibp_cle_entree_valide(cle: str) -> bool:
+    return len(cle) >= HIBP_CLE_MIN and not cle.isdigit()
+
+
+def _hibp_cle_entree(fuite: dict) -> str:
+    """Clef d'une entree du registre : son nom accolé, ou le nom de domaine sans TLD."""
+    for source in (fuite.get("Name"), fuite.get("Title")):
+        cle = "".join(m for m in re.findall(r"[a-z0-9]+", _hibp_ascii(str(source or "")).lower()))
+        if _hibp_cle_entree_valide(cle):
+            return cle
+    domaine = _hibp_ascii(str(fuite.get("Domain") or "")).lower()
+    label = domaine.split(".")[0] if domaine else ""
+    label = "".join(re.findall(r"[a-z0-9]+", label))
+    return label if _hibp_cle_entree_valide(label) else ""
+
+
+def charger_index_hibp() -> dict:
+    """Registre en cache, ou {} si absent, illisible ou d'une autre version."""
+    try:
+        brut = json.loads(Path(HIBP_CACHE_FILE).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(brut, dict) or brut.get("version") != HIBP_CACHE_VERSION:
+        return {}
+    entrees = brut.get("entrees")
+    return {"maj": str(brut.get("maj") or ""),
+            "entrees": {str(k): v for k, v in entrees.items() if isinstance(v, dict)}
+            if isinstance(entrees, dict) else {}}
+
+
+def _enregistrer_index_hibp(index: dict) -> None:
+    entrees = index.get("entrees") or {}
+    if len(entrees) > HIBP_CACHE_MAX:
+        # Les plus recemment ajoutees d'abord : ce sont elles qui peuvent encore manquer au
+        # rapport, les anciennes ont deja eu leur chance.
+        gardees = sorted(entrees.items(),
+                         key=lambda kv: str(kv[1].get("date") or ""), reverse=True)[:HIBP_CACHE_MAX]
+        entrees = dict(gardees)
+    if not _write_json_atomic(HIBP_CACHE_FILE, {
+            "version": HIBP_CACHE_VERSION, "maj": index.get("maj") or "",
+            "entrees": entrees}):
+        log.warning("%s: cache de verification non ecrit", SOURCE_HIBP)
+
+
+def index_hibp(session: requests.Session) -> dict:
+    """Registre de verification, relu au plus une fois par `HIBP_CACHE_HEURES`.
+
+    Une lecture ratee ne fait jamais echouer le passage : le cache precedent reste utilise, et
+    s'il n'y en a pas, aucune revendication n'est annotee — mieux vaut pas de verification
+    qu'une verification inventee.
+    """
+    cache = charger_index_hibp()
+    if cache.get("entrees") and cache.get("maj"):
+        try:
+            age = datetime.now(timezone.utc) - datetime.fromisoformat(cache["maj"])
+        except (TypeError, ValueError):
+            age = None
+        if age is not None and age < timedelta(hours=HIBP_CACHE_HEURES):
+            return cache["entrees"]
+    try:
+        reponse = session.get(HIBP_CATALOGUE_URL, timeout=TIMEOUT, stream=True,
+                              headers={"User-Agent": USER_AGENT})
+        _verifier(reponse)
+        try:
+            fuites = _json_borne(reponse)
+        finally:
+            reponse.close()
+        if not isinstance(fuites, list):
+            raise ValueError("catalogue inattendu")
+    except (requests.RequestException, ValueError, AttributeError) as exc:
+        log.warning("%s: registre indisponible (%s), cache conserve",
+                    SOURCE_HIBP, _raison_courte(exc))
+        return cache.get("entrees") or {}
+    entrees: dict[str, dict] = {}
+    for fuite in fuites:
+        if not isinstance(fuite, dict):
+            continue
+        # Les listes de spam et les fuites fabriquees ne verifient rien.
+        if fuite.get("IsFabricated") or fuite.get("IsRetired") or fuite.get("IsSpamList"):
+            continue
+        cle = _hibp_cle_entree(fuite)
+        if not cle:
+            continue
+        try:
+            comptes = int(fuite.get("PwnCount") or 0)
+        except (TypeError, ValueError):
+            comptes = 0
+        entree = {"nom": str(fuite.get("Name") or fuite.get("Title") or "")[:80],
+                  "comptes": comptes,
+                  "date": str(fuite.get("BreachDate") or fuite.get("AddedDate") or "")[:10],
+                  "verifie": bool(fuite.get("IsVerified"))}
+        connu = entrees.get(cle)
+        if connu is None or entree["comptes"] > connu.get("comptes", 0):
+            entrees[cle] = entree
+    if not entrees:
+        return cache.get("entrees") or {}
+    _enregistrer_index_hibp({"maj": datetime.now(timezone.utc).isoformat(), "entrees": entrees})
+    log.info("%s: registre de verification, %d fuites", SOURCE_HIBP, len(entrees))
+    return entrees
+
+
+def _hibp_pour_article(a: Article, index: dict) -> dict | None:
+    """Entree du registre qui correspond a cet article, ou None.
+
+    Le titre seul est eprouve, jamais l'hote du lien : nos liens pointent vers la redaction, pas
+    vers l'entreprise victime. Mesure du 2 janvier 2027 — l'hote annoncait « Substack »
+    (663 121 comptes) pour un article heberge sur substack.com et « Malwarebytes » (111 623)
+    pour le blog de Malwarebytes : la plateforme qui publie, pas la fuite.
+    """
+    if not index:
+        return None
+    meilleur: dict | None = None
+    for cle, propre in _hibp_cles(a.title).items():
+        if not propre:
+            continue
+        entree = index.get(cle)
+        if entree is None:
+            continue
+        if meilleur is None or entree.get("comptes", 0) > meilleur.get("comptes", 0):
+            meilleur = entree
+    return meilleur
+
+
+def verifier_fuites_hibp(session: requests.Session,
+                        groups: dict[str, list[Article]],
+                        reseau: bool = True) -> int:
+    """Annote les articles dont la fuite est averee dans le registre, et rien d'autre.
+
+    Mesure du 2 janvier 2027 : sur les revendications du jour (Prada, Cizhen, Zid, AnyDesk,
+    Datadog, Zapier), aucune n'est au registre — elles restent des annonces. Les fuites
+    averees, elles, y sont avec leur compte exact, qui remplace le chiffre du titre.
+    """
+    # En mode alerte, on ne relit pas le catalogue : 1,1 Mo toutes les heures pour annoter
+    # trois lignes ne se justifie pas, et le rapport quotidien a deja rafraichi le registre.
+    index = index_hibp(session) if reseau else (charger_index_hibp().get("entrees") or {})
+    if not index:
+        return 0
+    marques = 0
+    for articles in groups.values():
+        for a in articles:
+            if a.source == SOURCE_HIBP or a.fuite_verifiee:
+                continue
+            entree = _hibp_pour_article(a, index)
+            if entree is None:
+                continue
+            a.fuite_verifiee = dict(entree)
+            a.score += HIBP_BONUS
+            a.severity = severity_badge(a.score)
+            marques += 1
+    for items in groups.values():
+        items.sort(key=lambda x: (x.score, x.volume, x.date), reverse=True)
+    log.info("%s: %d fuite(s) verifiee(s) dans le rapport", SOURCE_HIBP, marques)
+    return marques
+
+
 def collect_malwarebazaar(session: requests.Session, since: datetime,
                           seen: set[str] | None = None) -> tuple[list[Article], str | None]:
     """MalwareBazaar (abuse.ch) : une entrée de famille par fenêtre, alerte si très large.
@@ -6723,7 +6952,7 @@ def victim_key(title: str) -> str:
     URL ne peut pas rapprocher.
     """
     t = title.lower()
-    for sep in (" — revendiqué par ", " by "):
+    for sep in (" — revendiqué par ", " — claimed by ", " by "):
         if sep in t:
             t = t.split(sep)[0]
             break
@@ -8561,6 +8790,14 @@ def _metrics(a: Article) -> str:
         parts.append(f"CVSS {a.cvss:.1f}")
     if getattr(a, "ampleur", 0) >= AMPLEUR_MINIMUM:
         parts.append(f"{_ampleur_lisible(a.ampleur)} exposés")
+    # Verifie sur les donnees, pas sur une annonce : le compte du registre fait foi.
+    fuite = getattr(a, "fuite_verifiee", None) or {}
+    if fuite.get("comptes"):
+        parts.append(f"\u2714 HIBP {_ampleur_lisible(int(fuite['comptes']))} comptes")
+    # Recoupement : plusieurs redactions independantes, un seul evenement. Le lecteur voit
+    # tout de suite si l'histoire tient sur une source ou sur cinq.
+    if getattr(a, "voix_independantes", 0) >= 2:
+        parts.append(f"{a.voix_independantes} rédactions")
     # Couverture inhabituelle : plusieurs rédactions en parlent, ce qui explique un score haut
     # même sur une faille ancienne.
     if a.corroborated >= CORROBORATION_MIN:
@@ -10533,6 +10770,213 @@ def collecter_orca_alertes(session) -> tuple[list | None, dict | None, str | Non
                        "version": version, "commit": commit}, None
 
 
+# --- Dossiers d'incident : plusieurs redactions, un seul evenement ------------------------
+# `group_articles` ne deduplique que par lien identique ou par CVE partagee. Deux redactions
+# qui racontent le meme incident avec deux URL differentes restaient donc deux lignes, avec
+# deux scores : mesure du 2 janvier 2027, le kit d'exploitation « d0wnp0ur » apparaissait cinq
+# fois (BleepingComputer, Dark Web Informer, IT-Connect, Security Affairs, The Hacker News) et
+# « nuclei » trois fois, sans qu'aucune ligne ne dise « cinq redactions ».
+#
+# L'inverse est aussi un piege : les agregateurs de fuites (Ransomware.live, RansomLook,
+# Ransomfeed, ThreatCluster) republient la meme revendication depuis la meme source. Comptes
+# naivement, ils feraient une corroboration de trois pour un fait qui n'a qu'une origine.
+DOSSIER_AGREGATEURS = frozenset({
+    SOURCE_RANSOMWARE_API, SOURCE_RANSOMWARE_TAXII, SOURCE_RANSOMLOOK, SOURCE_RANSOMFEED,
+    "ThreatCluster",
+})
+#: Sources qui relaient une autre source sans enquete propre : elles ne comptent pas comme voix.
+DOSSIER_ECHOS = frozenset({"Mastodon (infosec)"})
+#: Types d'evenement. Le type evite de fusionner deux histoires qui parlent de la meme
+#: entreprise pour deux raisons differentes (une fuite et une arrestation, par exemple).
+DOSSIER_TYPES = (
+    ("acces", re.compile(r"(access .{0,20}for sale|initial access|admin access|acces .{0,20}"
+                         r"vendre|auction|enchere|ench\u00e8re|for sale)", re.I)),
+    ("justice", re.compile(r"(arrest|arrested|charged|indicted|sentenced|pleads? guilty|"
+                           r"arrestation|inculp|condamn)", re.I)),
+    ("kit", re.compile(r"(exploit kit|malware|botnet|ddos|stealer|infostealer|campaign|"
+                       r"kit de piratage)", re.I)),
+    ("rancon", re.compile(r"(ransomware|ransom|rancongiciel|claimed by|revendiqu)", re.I)),
+    # Le plus generique en dernier : « One in Three iPhones Exposed as d0wnp0ur Exploit Kit »
+    # parle d'un kit, pas d'une fuite, meme si le titre dit « exposed ».
+    ("fuite", re.compile(r"(data breach|breach|leak|leaked|exposes?|exposure|fuite|"
+                         r"stolen|vol de donn)", re.I)),
+)
+#: Deux types qui racontent le meme incident : une fuite revendiquee par un groupe reste la
+#: meme histoire qu'une fuite constatee. Un kit ou une arrestation, non.
+DOSSIER_FAMILLES_TYPE = {"fuite": "exposition", "rancon": "exposition",
+                         "acces": "acces", "kit": "kit", "justice": "justice"}
+#: Mots capitalises qui ne designent aucune entite : sans cette liste, « Microsoft » ou
+#: « Iran » fusionneraient des dizaines d'histoires sans rapport.
+DOSSIER_MOTS_VIDES = frozenset("""
+microsoft apple google amazon meta iran china russia france germany india japan korea israel
+ukraine europe america american english french german chinese russian iranian the this that
+new data breach leak cyber attack attacker attackers hackers hacker ransomware gang group
+critical zero zero-day patch update warning alert report security research researchers
+million billion people users records customers accounts company companies firm firms
+january february march april may june july august september october november december
+monday tuesday wednesday thursday friday saturday sunday today yesterday week year
+cve nvd cisa cert eu us usa uk eu gdpr sec fbi nato ai llm api ios android windows linux macos
+allegedly reportedly hacked hacking hacked stolen expose exposed exposes exposure leaked leaking
+ecommerce e-commerce platform online unnamed unnamed source sources hackers gang underground
+government ministry authorities police officials unnamed german french saudi italian
+gmbh inc ltd llc corp sa ag bv kg plc pvt company group holdings
+""".split())
+#: Points donnes a un dossier recoupe par plusieurs redactions independantes. Meme bareme que
+#: la corroboration par CVE : deux voix confortent, trois font un vrai probleme.
+DOSSIER_BONUS_DEUX = _env_int("DOSSIER_BONUS_DEUX", 2, 0)
+DOSSIER_BONUS_TROIS = _env_int("DOSSIER_BONUS_TROIS", 3, 0)
+
+
+def _dossier_type(titre: str) -> str:
+    """Type d'evenement annonce par un titre, ou "" s'il n'en annonce aucun.
+
+    L'ordre compte : « AnyDesk admin access ... for sale » est une vente d'acces, pas une fuite,
+    meme si le titre parle de donnees.
+    """
+    for nom, motif in DOSSIER_TYPES:
+        if motif.search(titre or ""):
+            return nom
+    return ""
+
+
+def _dossier_candidats(titre: str) -> list[tuple[str, float]]:
+    """Candidats-entites d'un titre : (cle, marque de distinction).
+
+    Une marque s'ecrit avec une majuscule, ou porte un chiffre (« d0wnp0ur »). Le premier mot
+    n'est pas ecarte d'office — « Prada Data Breach … » commence par son entite — mais il est
+    departage par la rarete, calculee sur tout le rapport : « Allegedly » ou « Critical »
+    apparaissent des dizaines de fois, « Prada » une seule.
+    """
+    candidats: list[tuple[str, float]] = []
+    for mot in re.finditer(r"[A-Za-z0-9][A-Za-z0-9.&'\u2019-]*", titre or ""):
+        brut = mot.group(0)
+        if not (brut[0].isupper() or any(c.isdigit() for c in brut)):
+            continue
+        cle = "".join(re.findall(r"[a-z0-9]", _hibp_ascii(brut).lower()))
+        if len(cle) < 4 or cle in DOSSIER_MOTS_VIDES or cle.isdigit():
+            continue
+        distinction = (2.0 if any(c.isdigit() for c in cle) else 0.0) \
+            + (1.0 if brut[1:] != brut[1:].lower() and brut[1:] != brut[1:].upper() else 0.0) \
+            + min(len(cle), 12) / 12
+        candidats.append((cle, distinction))
+    return candidats
+
+
+def _dossier_entite(titre: str, rarete: dict[str, int] | None = None) -> str:
+    """Entite la plus distinctive du titre (« prada », « d0wnp0ur »), ou "".
+
+    Trois criteres, dans cet ordre : la forme (un nom a chiffres comme « d0wnp0ur », puis un
+    nom en CamelCase comme « AnyDesk »), la rarete sur tout le rapport (« iPhone » revient
+    souvent, « Prada » une fois), enfin la longueur. La rarete seule laissait « iPhone »
+    l'emporter sur « d0wnp0ur » ; la forme seule laissait « Allegedly » l'emporter sur « Prada ».
+    """
+    candidats = _dossier_candidats(titre)
+    if not candidats:
+        return ""
+    def rang(candidat: tuple[str, float]) -> tuple:
+        cle, _ = candidat
+        chiffres = 1 if any(c.isdigit() for c in cle) else 0
+        camel = 1 if re.search(r"[a-z][A-Z]", cle) or re.fullmatch(r"[A-Z]+", cle) else 0
+        return (chiffres, camel, -(rarete.get(cle, 0) if rarete else 0), len(cle))
+    return max(candidats, key=rang)[0]
+
+
+def _dossier_famille(source: str) -> str:
+    """Famille de voix d'une source : les agregateurs de fuites n'en font qu'une."""
+    if source in DOSSIER_AGREGATEURS:
+        return "revendications"
+    return FAMILLES_SOURCES.get(source, source)
+
+
+def regrouper_dossiers(groups: dict[str, list[Article]]) -> int:
+    """Fusionne les articles qui racontent le meme evenement, et compte les voix reelles.
+
+    Un article porteur de CVE garde son sort : la corroboration par CVE existe deja et compte
+    les sources du meme identifiant. Ici on traite ce qu'aucune CVE ne relie : fuites,
+    revendications, ventes d'acces, kits d'exploitation, arrestations.
+
+    Retourne le nombre d'articles replies dans un dossier.
+    """
+    # Rarete des entites sur tout le rapport : « Allegedly » apparait partout, « Prada » une
+    # fois. Sans cette mesure, le premier mot capitalise d'un titre gagnait la place.
+    rarete: dict[str, int] = {}
+    for articles in groups.values():
+        for a in articles:
+            if a.cves:
+                continue
+            for cle, _ in _dossier_candidats(a.title):
+                rarete[cle] = rarete.get(cle, 0) + 1
+
+    dossiers: dict[tuple[str, str], list[Article]] = {}
+    for articles in groups.values():
+        for a in articles:
+            if a.cves:
+                continue
+            if a.source in DOSSIER_AGREGATEURS:
+                # Chez les agregateurs, l'entite est la victime (« astino berhad »), pas le
+                # groupe qui revendique : c'est elle qui doit rapprocher deux fuites.
+                victime = victim_key(a.title)
+                if not victime:
+                    continue
+                dossiers.setdefault(("victime:" + victime, "revendications"), []).append(a)
+                continue
+            entite = _dossier_entite(a.title, rarete)
+            sorte = DOSSIER_FAMILLES_TYPE.get(_dossier_type(a.title), "")
+            if not entite or not sorte:
+                continue
+            dossiers.setdefault((entite, sorte), []).append(a)
+
+    replies = 0
+    for (entite, sorte), membres in dossiers.items():
+        if len(membres) < 2:
+            # Une seule redaction : rien a confirmer, mais le dossier reste nomme pour que le
+            # lecteur voie qu'il n'y a qu'une voix (et non trois agregateurs pour un fait).
+            membres[0].dossier = f"{entite.replace('victime:', '')} / {sorte}"
+            membres[0].voix_independantes = 0 if membres[0].source in DOSSIER_ECHOS else 1
+            continue
+        # Le gardien : la meilleure note parmi les voix reelles. Une echo (Mastodon) ne devient
+        # jamais le representant d'un evenement qu'elle relaie.
+        reels = [a for a in membres if a.source not in DOSSIER_ECHOS] or membres
+        gardien = max(reels, key=lambda a: (bool(a.fuite_verifiee), a.score, a.date))
+        familles = {_dossier_famille(a.source) for a in membres if a.source not in DOSSIER_ECHOS}
+        gardien.dossier = f"{entite.replace('victime:', '')} / {sorte}"
+        gardien.voix_independantes = len(familles)
+        for a in membres:
+            if a is gardien:
+                continue
+            if a.source != gardien.source and all(
+                    s != a.source for s, _ in gardien.also_covered):
+                gardien.also_covered.append((a.source, a.link))
+            for src, lien in a.also_covered:      # les replis d'un repli ne sont pas perdus
+                if src != gardien.source and all(s != src for s, _ in gardien.also_covered):
+                    gardien.also_covered.append((src, lien))
+            for articles in groups.values():
+                if a in articles:
+                    articles.remove(a)
+                    break
+            replies += 1
+
+    # Un groupe dont tous les articles ont ete replies ailleurs ne doit pas rester : le rendu
+    # lit `kv[1][0].category` pour l'ordre des rubriques, et une liste vide le faisait echouer
+    # (IndexError sur list index out of range, aperçu du 2 janvier 2027).
+    for nom in [n for n, arts in groups.items() if not arts]:
+        del groups[nom]
+
+    for articles in groups.values():
+        for a in articles:
+            if a.voix_independantes >= 3:
+                a.score += DOSSIER_BONUS_TROIS
+            elif a.voix_independantes == 2:
+                a.score += DOSSIER_BONUS_DEUX
+            if a.voix_independantes >= 2:
+                a.severity = severity_badge(a.score)
+        articles.sort(key=lambda x: (x.score, x.volume, x.date), reverse=True)
+    if replies:
+        log.info("Dossiers: %d article(s) replie(s), %d dossier(s) a 2 voix ou plus", replies,
+                 sum(1 for arts in groups.values() for a in arts if a.voix_independantes >= 2))
+    return replies
+
+
 def apply_corroboration(groups: dict[str, list[Article]],
                         cve_sources: dict[str, set[str]]) -> int:
     """Arbitre entre l'âge d'une faille et sa couverture du jour.
@@ -11066,7 +11510,8 @@ def _preview_state():
         # CVE List comprise : sans sa memoire de tete, l'apercu repart en amorcage a chaque
         # fois et ne montre jamais la rubrique, alors que le rapport du matin la contient.
         for nom in (SEEN_FILE, DB_FILE, KEV_CACHE_FILE, METASPLOIT_CACHE_FILE,
-                    SSVC_CACHE_FILE, ALERT_FILE, VULDB_STATE_FILE, CVE_LIST_STATE_FILE):
+                    SSVC_CACHE_FILE, ALERT_FILE, VULDB_STATE_FILE, CVE_LIST_STATE_FILE,
+                    HIBP_CACHE_FILE):
             source = Path(nom)
             if source.exists():
                 shutil.copy2(source, Path(tmp) / source.name)
@@ -11421,6 +11866,18 @@ def _main_sous_verrou() -> int:
         except Exception as exc:  # noqa: BLE001
             log.warning("EPSS/CVSS enrichment skipped: %s", exc)
         apply_corroboration(groups, cve_sources)
+        # Verification des fuites annoncees contre le registre Have I Been Pwned : une
+        # annonce non verifiee reste une annonce, une fuite averee porte son compte exact.
+        try:
+            verifier_fuites_hibp(session, groups)
+        except Exception as exc:  # noqa: BLE001 - une verification ratee n'empeche pas le rapport
+            log.warning("%s: verification impossible (%s)", SOURCE_HIBP, type(exc).__name__)
+        # Plusieurs redactions, un seul evenement : une ligne et un compteur de voix, au lieu
+        # de cinq lignes qui se repondent sans se confirmer.
+        try:
+            regrouper_dossiers(groups)
+        except Exception as exc:  # noqa: BLE001 - un regroupement rate ne perd aucun article
+            log.warning("Dossiers: regroupement impossible (%s)", type(exc).__name__)
         try:
             enrichir_ssvc(session, groups)
         except Exception as exc:  # noqa: BLE001 - enrichissement : jamais bloquant
@@ -13000,6 +13457,14 @@ def _main_alert_sous_verrou() -> int:
                 conn.close()
         # Mêmes enrichissements et même ordre que le rapport quotidien avant de décider.
         apply_corroboration(candidates, cve_sources)
+        # Meme ordre que le rapport : verification du registre, puis dossiers. Sans cela, cinq
+        # redactions racontant le meme kit d'exploitation envoyaient cinq alertes.
+        for etape in (lambda: verifier_fuites_hibp(session, candidates, reseau=False),
+                      lambda: regrouper_dossiers(candidates)):
+            try:
+                etape()
+            except Exception as exc:  # noqa: BLE001 - jamais bloquant pour l'alerte
+                log.warning("Alert: enrichissement ignore (%s)", type(exc).__name__)
         try:
             enrichir_ssvc(session, candidates)
         except Exception as exc:  # noqa: BLE001 - enrichissement : jamais bloquant
