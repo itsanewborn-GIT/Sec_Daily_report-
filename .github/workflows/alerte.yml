@@ -60,7 +60,10 @@ jobs:
           VULNCHECK_API_KEY: ${{ secrets.VULNCHECK_API_KEY }}
           ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
           OTX_API_KEY: ${{ secrets.OTX_API_KEY }}
-          VULDB_RSS_ENABLED: ${{ vars.VULDB_RSS_ENABLED || '0' }}
+          # VulDB : moniteur RSS public, aucune cle. Active a la demande le 2 janvier 2027 ;
+          # mettre "0" pour le taire. La variable de depot n a pas pu etre creee faute de
+          # permission « Variables » sur le jeton, la valeur est donc ecrite ici.
+          VULDB_RSS_ENABLED: "1"
           VULDB_STACK_ONLY: ${{ vars.VULDB_STACK_ONLY || '1' }}
           # 5 000 requetes/heure pour l'API Advisory au lieu de 60, partagees entre runners.
           GITHUB_TOKEN: ${{ github.token }}
