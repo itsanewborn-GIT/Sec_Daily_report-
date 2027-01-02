@@ -6,7 +6,10 @@ name: Relance des alertes
 # déclencheur qui saute huit fois sur dix.
 #
 # Ici, chaque passage d'alerte terminé programme le suivant : la chaîne s'entretient toute
-# seule, à cadence rapprochée (une trentaine de minutes), sans hôte externe ni compte tiers.
+# seule, à cadence rapprochée (~10 min d'attente + ~7 min de collecte, soit un passage tous
+# les 17 min environ), sans hôte externe ni compte tiers. Mesuré le 2 janvier : 5 min et
+# 20 min d'attente fonctionnent toutes deux ; 10 min est le compromis retenu entre fraîcheur
+# des alertes et charge sur les 214 sources interrogées.
 # Le cron de `alerte.yml` reste en filet : si la chaîne casse, il la relance.
 #
 # Garde anti-emballement : avant de programmer quoi que ce soit, on regarde s'il existe déjà
@@ -20,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       attente_secondes:
-        description: "Attente avant relance (défaut 1200 ; court = essai)"
+        description: "Attente avant relance (défaut 600 ; court = essai)"
         required: false
         default: ""
 
@@ -43,7 +46,7 @@ jobs:
           ATTENTE: ${{ inputs.attente_secondes }}
         run: |
           set -eu
-          attente="${ATTENTE:-1200}"
+          attente="${ATTENTE:-600}"
           echo "Attente de ${attente} s avant de décider."
           sleep "$attente"
 
