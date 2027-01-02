@@ -98,3 +98,40 @@ jobs:
         run: |
           if [ -z "$HC_URL" ]; then exit 0; fi
           curl -fsS -m 10 --retry 3 "$HC_URL/fail" >/dev/null || echo "::warning::Ping healthchecks échoué"
+
+  # La chaîne ne peut pas reposer sur `workflow_run` : un passage déclenché avec le
+  # GITHUB_TOKEN du dépôt ne réveille aucun workflow en s'achevant (règle GitHub, vérifiée
+  # le 2 janvier 2027 — l'alerte de 11:42 terminée à 11:49 n'a déclenché ni la relance ni la
+  # page sociale). On programme donc explicitement la suite, ce que `workflow_dispatch`
+  # autorise même depuis le GITHUB_TOKEN.
+  enchainer:
+    needs: alerte
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write     # pour déclencher la relance et la page sociale
+      contents: read
+    steps:
+      - name: Programmer la page sociale et le passage suivant
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          # Page du jour et posts Bluesky/Telegram des alertes nouvelles. Le publieur ne
+          # renvoie jamais ce qui est déjà parti : le déclencher à chaque passage est sans
+          # effet de bord, et c'est la seule façon de garantir que la page suive.
+          gh workflow run social-pages.yml --repo "$REPO" --ref main -f commande=alertes \
+            || echo "::warning::page sociale non déclenchée"
+
+          en_file=$(gh api "repos/$REPO/actions/workflows/relance.yml/runs?status=queued&per_page=20" \
+            --jq '.workflow_runs | length' 2>/dev/null || echo 0)
+          en_cours=$(gh api "repos/$REPO/actions/workflows/relance.yml/runs?status=in_progress&per_page=20" \
+            --jq '.workflow_runs | length' 2>/dev/null || echo 0)
+          if [ "${en_file:-0}" -gt 0 ] || [ "${en_cours:-0}" -gt 0 ]; then
+            echo "Relance déjà programmée ($en_file en file, $en_cours en cours)."
+            exit 0
+          fi
+          gh workflow run relance.yml --repo "$REPO" --ref main
+          echo "Relance programmée."
