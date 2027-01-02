@@ -61,6 +61,20 @@ jobs:
             exit 0
           fi
 
+          # Rapport quotidien : ses crons arrivent avec ~8 h de retard (05:58 -> 13:36,
+          # mesure du 2 janvier 2027). S'il n'est pas encore parti et qu'il est plus de 06:00
+          # à Bruxelles, on le déclenche ici. Le moteur a sa propre garde : un rapport déjà
+          # envoyé ne repart pas.
+          aujourdhui=$(TZ=Europe/Brussels date +%F)
+          heure=$(TZ=Europe/Brussels date +%H)
+          dernier=$(gh api "repos/$REPO/contents/derniere_veille.json?ref=data" --jq .content 2>/dev/null \
+            | tr -d '\n' | base64 -d 2>/dev/null | grep -o '[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}' | head -1 || true)
+          if [ "$((10#$heure))" -ge 6 ] && [ "${dernier:-}" != "$aujourdhui" ]; then
+            gh workflow run main.yml --repo "$REPO" --ref main && echo "Rapport quotidien déclenché."
+          else
+            echo "Rapport du jour déjà parti (${dernier:-inconnu})."
+          fi
+
           # `--repo` est obligatoire : sans dépôt local extrait, `gh workflow run` cherche
           # un .git autour du répertoire courant et échoue (« not a git repository »).
           gh workflow run alerte.yml --ref main --repo "$REPO"
