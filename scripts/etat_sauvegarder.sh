@@ -18,6 +18,9 @@ tmp="$(mktemp -d)"
 n=0
 for f in "${FICHIERS[@]}"; do
   if [ -f "$SRC/$f" ]; then
+    # Un état peut vivre dans un sous-dossier (state/publications.json) : sans ce mkdir,
+    # cp échoue sur « No such file or directory » et la sauvegarde perd toute la journée.
+    mkdir -p "$(dirname "$tmp/$f")"
     cp "$SRC/$f" "$tmp/$f"
     n=$((n + 1))
   fi
